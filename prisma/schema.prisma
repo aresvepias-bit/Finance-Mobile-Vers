@@ -239,6 +239,9 @@ model Installment {
   bankId           String   @map("bank_id")
   bank             Bank     @relation(fields: [bankId], references: [id])
   note             String?
+  // Autodebet: aktif sejak tanggal ini (null = mati). Cicilan yang jatuh tempo
+  // mulai tanggal ini otomatis dicatat terbayar dari rekening pembayaran.
+  autoDebitFrom    DateTime? @map("auto_debit_from") @db.Date
   createdAt        DateTime @default(now()) @map("created_at")
   updatedAt        DateTime @updatedAt @map("updated_at")
 

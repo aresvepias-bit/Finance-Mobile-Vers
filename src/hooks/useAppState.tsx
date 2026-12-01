@@ -39,7 +39,7 @@ export interface AppState {
   subscriptions: any[];
   installments: InstallmentRecord[];
   pockets: PocketRecord[];
-  settings: { incomePlan?: IncomePlan };
+  settings: { incomePlan?: IncomePlan; defaultBankId?: string };
   budgets: any[];
   loading: boolean;
   syncing: boolean;
@@ -239,12 +239,49 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await apiService.loadBatchData();
       if (res.status === "success" && res.data) {
+        const { autoDebits, ...data } = res.data;
         setState((s) => ({
           ...s,
-          ...res.data,
+          ...data,
           syncing: false,
           error: null,
         }));
+        // Cicilan autodebet yang baru saja dicatat otomatis oleh server
+        if (Array.isArray(autoDebits) && autoDebits.length > 0) {
+          const list = autoDebits as { name: string; period: number; tenor: number; bankName: string }[];
+          const text =
+            list.length === 1
+              ? `${list[0].name} ke-${list[0].period}/${list[0].tenor} tercatat terbayar dari ${list[0].bankName}.`
+              : `${list.length} cicilan tercatat terbayar: ${list.map((a) => `${a.name} ke-${a.period}`).join(", ")}.`;
+          const id = ++toastIdRef.current;
+          setToasts((prev) =>
+            [...prev, { id, type: "success" as ToastType, message: text, title: "Autodebet cicilan" }].slice(-MAX_TOASTS)
+          );
+
+          // Saldo rekening pembayaran jadi minus: ingatkan untuk transfer dulu
+          const banksAfter = (data.banks || []) as { name: string; account_type: string; currentBalance: number }[];
+          const minus = banksAfter.filter(
+            (b) =>
+              list.some((a) => a.bankName === b.name) &&
+              b.account_type !== "credit_card" &&
+              b.account_type !== "paylater" &&
+              Number(b.currentBalance) < 0
+          );
+          if (minus.length > 0) {
+            const warnId = ++toastIdRef.current;
+            setToasts((prev) =>
+              [
+                ...prev,
+                {
+                  id: warnId,
+                  type: "error" as ToastType,
+                  message: `Saldo ${minus.map((b) => b.name).join(", ")} di aplikasi jadi minus setelah autodebet. Catat transfer ke rekening itu supaya saldonya sesuai.`,
+                  title: "Saldo kurang",
+                },
+              ].slice(-MAX_TOASTS)
+            );
+          }
+        }
       } else {
         setState((s) => ({ ...s, syncing: false, error: res.message || "Failed to load data" }));
       }

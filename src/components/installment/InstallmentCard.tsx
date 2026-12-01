@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { CalendarClock, CheckCircle2, ChevronDown, Pencil, RotateCcw, Trash2, Wallet } from "lucide-react";
+import { CalendarClock, CheckCircle2, ChevronDown, Pencil, Repeat, RotateCcw, Trash2, Wallet } from "lucide-react";
 import { computeInstallment, formatShortDate, type InstallmentRecord } from "@/lib/installments";
 import { formatDueLabel } from "@/lib/bills";
 import { CategoryIcon, getCategoryColor } from "../ui/categoryVisuals";
@@ -48,6 +48,14 @@ export function InstallmentCard({ inst, formatRp, onPay, onEdit, onDelete, onUnd
                 Telat {c.overdueCount}x
               </span>
             ) : null}
+            {inst.auto_debit_from && !c.isPaidOff && (
+              <span
+                title={`Autodebet aktif sejak ${inst.auto_debit_from}`}
+                className="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md ring-1 bg-emerald-50 text-emerald-700 ring-emerald-100"
+              >
+                <Repeat className="w-2.5 h-2.5" /> Autodebet
+              </span>
+            )}
           </div>
           <p className="text-[10px] text-slate-400 mt-0.5 font-medium truncate">
             {[inst.lender, inst.category, `via ${inst.bank_name}`].filter(Boolean).join(" · ")}

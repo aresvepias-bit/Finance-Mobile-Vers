@@ -13,7 +13,7 @@ import {
   summarizeInstallments,
   type InstallmentRecord,
 } from "@/lib/installments";
-import { Landmark, Plus, X } from "lucide-react";
+import { Landmark, Plus, Repeat, X } from "lucide-react";
 
 const today = () => new Date().toISOString().split("T")[0];
 
@@ -28,6 +28,7 @@ const emptyForm = {
   categoryId: "",
   bankId: "",
   note: "",
+  autoDebit: false,
 };
 
 export function InstallmentView() {
@@ -50,7 +51,7 @@ export function InstallmentView() {
   const [payBankId, setPayBankId] = useState("");
   const [payAmount, setPayAmount] = useState("");
 
-  const setField = (key: keyof typeof emptyForm, value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const setField = (key: Exclude<keyof typeof emptyForm, "autoDebit">, value: string) => setForm((f) => ({ ...f, [key]: value }));
   const cleanNumber = (str: string) => {
     const clean = str.replace(/\D/g, "");
     return clean ? parseInt(clean, 10) : 0;
@@ -99,6 +100,7 @@ export function InstallmentView() {
       categoryId: form.categoryId,
       bankId: form.bankId,
       note: form.note,
+      autoDebit: form.autoDebit,
     });
     if (res.status === "success") {
       showAlert(form.id ? "Cicilan berhasil diperbarui!" : "Cicilan berhasil ditambahkan!", "success");
@@ -120,6 +122,7 @@ export function InstallmentView() {
       categoryId: inst.categoryId,
       bankId: inst.bank_id,
       note: inst.note,
+      autoDebit: !!inst.auto_debit_from,
     });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -291,6 +294,29 @@ export function InstallmentView() {
               </label>
               <input value={form.note} onChange={(e) => setField("note", e.target.value)} maxLength={120} placeholder="Bunga fix 5 thn pertama" className={inputCls} />
             </div>
+
+            {/* Autodebet: cicilan yang jatuh tempo dicatat terbayar otomatis */}
+            <label
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+                form.autoDebit ? "border-emerald-200 bg-emerald-50/70" : "border-slate-200 bg-white hover:border-slate-300"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={form.autoDebit}
+                onChange={(e) => setForm((f) => ({ ...f, autoDebit: e.target.checked }))}
+                className="mt-0.5 size-4 shrink-0 accent-emerald-600"
+              />
+              <span className="min-w-0">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                  <Repeat className="w-3.5 h-3.5 text-emerald-600" /> Autodebet
+                </span>
+                <span className="mt-0.5 block text-[10px] leading-relaxed text-slate-500">
+                  Saat jatuh tempo, cicilan otomatis dicatat terbayar dari rekening pembayaran. Berlaku untuk cicilan yang jatuh
+                  tempo mulai hari autodebet dinyalakan; yang sudah telat tetap dibayar manual.
+                </span>
+              </span>
+            </label>
 
             {preview && (
               <div className="rounded-xl bg-slate-50 border border-slate-100 p-3 text-[11px] font-semibold text-slate-600 space-y-0.5">

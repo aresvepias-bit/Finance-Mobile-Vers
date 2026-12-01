@@ -23,6 +23,7 @@ export interface InstallmentRecord {
   bank_id: string;
   bank_name: string;
   note: string;
+  auto_debit_from: string | null; // YYYY-MM-DD, autodebet aktif sejak tanggal ini; null = mati
   payments: InstallmentPaymentRecord[];
 }
 

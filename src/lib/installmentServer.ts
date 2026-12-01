@@ -27,6 +27,7 @@ export function formatInstallment(i: InstallmentWithRelations): InstallmentRecor
     bank_id: i.bankId,
     bank_name: i.bank.name,
     note: i.note || "",
+    auto_debit_from: i.autoDebitFrom ? ymd(i.autoDebitFrom) : null,
     payments: i.payments.map((p) => ({
       id: p.id,
       period: p.periodNumber,

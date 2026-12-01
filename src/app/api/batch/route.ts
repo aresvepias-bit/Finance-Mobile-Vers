@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { listCategoriesWithUsage } from "@/lib/categoryResolver";
 import { listInstallments } from "@/lib/installmentServer";
 import { listPockets } from "@/lib/pocketServer";
+import { processAutoDebits, type AutoDebitResult } from "@/lib/autoDebit";
 
 // Label kategori lengkap "Utama › Sub"
 const catLabel = (c: { name: string; parent?: { name: string } | null }) =>
@@ -11,6 +12,15 @@ const withParent = { include: { parent: true } } as const;
 
 export async function GET() {
   try {
+    // 0. Autodebet cicilan yang sudah jatuh tempo (sebelum saldo dihitung).
+    //    Gagal di sini tidak boleh menghalangi data tampil.
+    let autoDebits: AutoDebitResult[] = [];
+    try {
+      autoDebits = await processAutoDebits();
+    } catch (e) {
+      console.error("Autodebet gagal:", e);
+    }
+
     // 1. Fetch categories
     const categories = await listCategoriesWithUsage();
 
@@ -214,6 +224,7 @@ export async function GET() {
         installments: await listInstallments(),
         pockets: await listPockets(),
         settings: Object.fromEntries((await prisma.appSetting.findMany()).map((r) => [r.key, r.value])),
+        autoDebits,
       },
     });
   } catch (error: any) {

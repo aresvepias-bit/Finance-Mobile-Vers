@@ -3,6 +3,17 @@ import { prisma } from "@/lib/db";
 import { categoryErrorResponse, resolveCategory } from "@/lib/categoryResolver";
 import { listInstallments } from "@/lib/installmentServer";
 
+/** Hari ini (WIB) sebagai tanggal kolom @db.Date. */
+function todayDbDate() {
+  return new Date(new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date()));
+}
+
+/** Autodebet: dinyalakan -> aktif mulai hari ini; tetap nyala -> tanggal lama dipertahankan. */
+function resolveAutoDebitFrom(enabled: unknown, current: Date | null) {
+  if (enabled !== true) return null;
+  return current ?? todayDbDate();
+}
+
 function errorJson(message: string, status = 400) {
   return NextResponse.json({ status: "error", message }, { status });
 }
@@ -53,10 +64,14 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const data = await parseInstallmentInput(await request.json());
+    const raw = await request.json();
+    const autoDebit = raw.autoDebit;
+    const data = await parseInstallmentInput(raw);
     if (typeof data === "string") return errorJson(data);
 
-    const created = await prisma.installment.create({ data });
+    const created = await prisma.installment.create({
+      data: { ...data, autoDebitFrom: resolveAutoDebitFrom(autoDebit, null) },
+    });
     return NextResponse.json({ status: "success", message: "Cicilan berhasil ditambahkan", data: created });
   } catch (error: any) {
     const catErr = categoryErrorResponse(error);
@@ -80,7 +95,16 @@ export async function PUT(request: Request) {
       return errorJson("Jumlah cicilan terbayar melebihi tenor!");
     }
 
-    const updated = await prisma.installment.update({ where: { id }, data });
+    const updated = await prisma.installment.update({
+      where: { id },
+      data: {
+        ...data,
+        // Field tidak dikirim = status autodebet tidak diubah
+        ...(typeof body.autoDebit === "boolean"
+          ? { autoDebitFrom: resolveAutoDebitFrom(body.autoDebit, existing.autoDebitFrom) }
+          : {}),
+      },
+    });
     return NextResponse.json({ status: "success", message: "Cicilan berhasil diperbarui", data: updated });
   } catch (error: any) {
     const catErr = categoryErrorResponse(error);
