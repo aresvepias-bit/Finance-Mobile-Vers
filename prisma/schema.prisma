@@ -10,7 +10,8 @@ generator client {
 model User {
   id        String   @id @default(uuid())
   username  String   @unique
-  pin       String   
+  email     String?  @unique // dipakai untuk login (huruf kecil)
+  pin       String
   role      String   @default("admin") 
   failedAttempts Int       @default(0) @map("failed_attempts") // salah PIN berturut-turut
   lockedUntil    DateTime? @map("locked_until") // dikunci sementara setelah terlalu banyak salah

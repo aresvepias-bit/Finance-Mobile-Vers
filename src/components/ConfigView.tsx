@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { useAppState } from "@/hooks/useAppState";
 import { CategoryManager } from "./config/CategoryManager";
 import { CategorySelect } from "./ui/CategorySelect";
+import { isValidEmail } from "@/lib/users";
 import {
   Trash2,
   ShoppingBag,
@@ -38,6 +39,7 @@ export function ConfigView() {
 
   // Profile Form states
   const [profUsername, setProfUsername] = useState("");
+  const [profEmail, setProfEmail] = useState("");
   const [profPin, setProfPin] = useState("");
 
 
@@ -100,8 +102,13 @@ export function ConfigView() {
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!profUsername && !profPin) {
-      showAlert("Masukkan username baru atau PIN baru!", "error");
+    if (!profUsername && !profEmail && !profPin) {
+      showAlert("Masukkan email, username, atau PIN baru!", "error");
+      return;
+    }
+
+    if (profEmail && !isValidEmail(profEmail.trim())) {
+      showAlert("Format email tidak valid!", "error");
       return;
     }
 
@@ -112,13 +119,15 @@ export function ConfigView() {
 
     const res = await updateProfile(
       profUsername || undefined,
-      profPin || undefined
+      profPin || undefined,
+      profEmail.trim() || undefined
     );
 
     if (res.status === "success") {
       setProfUsername("");
+      setProfEmail("");
       setProfPin("");
-      showAlert("Username/PIN baru berlaku mulai login berikutnya.", "success", "Profil diperbarui");
+      showAlert("Email/username/PIN baru berlaku mulai login berikutnya.", "success", "Profil diperbarui");
     } else {
       showAlert(res.message || "Gagal memperbarui profil.", "error");
     }
@@ -343,12 +352,24 @@ export function ConfigView() {
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
                 Profil & Keamanan
               </h3>
-              <p className="text-[10px] text-slate-400 mt-0.5">Ubah username dan PIN login</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">Ubah email login, username, dan PIN</p>
             </div>
           </div>
 
           <form onSubmit={handleProfileSubmit} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
+              <div className="col-span-2">
+                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  Email Login
+                </label>
+                <input
+                  type="email"
+                  value={profEmail}
+                  onChange={(e) => setProfEmail(e.target.value)}
+                  placeholder={user?.email || "Belum diatur, contoh nama@email.com"}
+                  className="w-full rounded-xl border border-slate-200 p-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none"
+                />
+              </div>
               <div>
                 <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                   Username Baru

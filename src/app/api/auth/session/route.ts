@@ -17,6 +17,7 @@ export async function GET(request: Request) {
     return NextResponse.json({
       status: "success",
       username: user.username,
+      email: user.email,
       role: user.role,
     });
   } catch (error: any) {

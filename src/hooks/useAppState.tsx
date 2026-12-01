@@ -25,7 +25,7 @@ const DEFAULT_TOAST_TITLE: Record<ToastType, string> = {
 const MAX_TOASTS = 4;
 
 export interface AppState {
-  user: { username: string; role: string } | null;
+  user: { username: string; email: string | null; role: string } | null;
   categories: any[];
   banks: any[];
   transactions: any[];
@@ -47,9 +47,9 @@ export interface AppState {
 
 interface AppStateContextType extends AppState {
   refreshData: () => Promise<void>;
-  login: (username: string, pin: string) => Promise<ApiResult>;
+  login: (email: string, pin: string) => Promise<ApiResult>;
   logout: () => Promise<void>;
-  updateProfile: (username?: string, pin?: string) => Promise<ApiResult>;
+  updateProfile: (username?: string, pin?: string, email?: string) => Promise<ApiResult>;
   
   // Mutations
   addCategory: (name: string, type: string, parentId?: string) => Promise<ApiResult>;
@@ -267,7 +267,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         if (sessionRes.status === "success" && (sessionRes as any).username) {
           setState((s) => ({
             ...s,
-            user: { username: (sessionRes as any).username, role: (sessionRes as any).role || "admin" },
+            user: {
+              username: (sessionRes as any).username,
+              email: (sessionRes as any).email ?? null,
+              role: (sessionRes as any).role || "admin",
+            },
           }));
           await refreshData();
         }
@@ -280,13 +284,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     initSession();
   }, [refreshData]);
 
-  const login = async (username: string, pin: string): Promise<ApiResult> => {
+  const login = async (email: string, pin: string): Promise<ApiResult> => {
     setState((s) => ({ ...s, syncing: true }));
-    const res = await apiService.login(username, pin);
+    const res = await apiService.login(email, pin);
     if (res.status === "success") {
       setState((s) => ({
         ...s,
-        user: { username, role: (res as any).role || "admin" },
+        user: { username: (res as any).username, email: (res as any).email ?? null, role: (res as any).role || "admin" },
         syncing: false,
       }));
       await refreshData();
@@ -305,13 +309,13 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const updateProfile = async (username?: string, pin?: string): Promise<ApiResult> => {
+  const updateProfile = async (username?: string, pin?: string, email?: string): Promise<ApiResult> => {
     setState((s) => ({ ...s, syncing: true }));
-    const res = await apiService.updateProfile(username, pin);
-    if (res.status === "success" && username) {
+    const res = await apiService.updateProfile(username, pin, email);
+    if (res.status === "success") {
       setState((s) => ({
         ...s,
-        user: s.user ? { ...s.user, username } : null,
+        user: s.user ? { ...s.user, username: (res as any).username, email: (res as any).email ?? null } : null,
         syncing: false,
       }));
     } else {

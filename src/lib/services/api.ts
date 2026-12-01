@@ -22,11 +22,11 @@ const handleResponse = async (res: Response): Promise<ApiResult> => {
 
 export const apiService = {
   // Auth APIs
-  async login(username: string, pin: string): Promise<ApiResult> {
+  async login(email: string, pin: string): Promise<ApiResult> {
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, pin }),
+      body: JSON.stringify({ email, pin }),
     });
     return handleResponse(res);
   },
@@ -41,12 +41,41 @@ export const apiService = {
     return handleResponse(res);
   },
 
-  async updateProfile(username?: string, pin?: string): Promise<ApiResult> {
+  async updateProfile(username?: string, pin?: string, email?: string): Promise<ApiResult> {
     const res = await fetch("/api/auth/profile", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, pin }),
+      body: JSON.stringify({ username, email, pin }),
     });
+    return handleResponse(res);
+  },
+
+  // User management (Superadmin)
+  async getUsers(): Promise<ApiResult> {
+    const res = await fetch("/api/users");
+    return handleResponse(res);
+  },
+
+  async addUser(data: { username: string; email: string; pin: string; role: string }): Promise<ApiResult> {
+    const res = await fetch("/api/users", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async updateUser(data: { id: string; username?: string; email?: string; role?: string; pin?: string; unlock?: boolean }): Promise<ApiResult> {
+    const res = await fetch("/api/users", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async deleteUser(id: string): Promise<ApiResult> {
+    const res = await fetch(`/api/users?id=${id}`, { method: "DELETE" });
     return handleResponse(res);
   },
 

@@ -19,6 +19,7 @@ import {
   Eye,
   EyeOff,
   Lock,
+  Mail,
   User as UserIcon,
   Menu,
   X,
@@ -26,7 +27,9 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Users,
 } from "lucide-react";
+import { canManageUsers, canWrite, roleLabel } from "@/lib/users";
 
 // Import Views
 import { DashboardView } from "@/components/DashboardView";
@@ -41,6 +44,7 @@ import { BudgetView } from "@/components/BudgetView";
 import { ConfigView } from "@/components/ConfigView";
 import { InstallmentView } from "@/components/InstallmentView";
 import { PocketView } from "@/components/PocketView";
+import { UserManagementView } from "@/components/UserManagementView";
 import { CustomConfirmAlert } from "@/components/ui/CustomConfirmAlert";
 
 export default function Page() {
@@ -57,18 +61,21 @@ export default function Page() {
   } = useAppState();
 
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [usernameInput, setUsernameInput] = useState("admin");
+  const [emailInput, setEmailInput] = useState("");
   const [pinInput, setPinInput] = useState("");
   const [loginError, setLoginError] = useState("");
   const [isSubmittingLogin, setIsSubmittingLogin] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
+  const isSuperadmin = canManageUsers(user?.role);
+  const readOnly = !!user && !canWrite(user.role);
+
   // Tab definitions
   const tabs = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "report", label: "Laporan Kategori", icon: FileText },
-    { id: "input", label: "Catat Transaksi", icon: PlusCircle },
+    ...(readOnly ? [] : [{ id: "input", label: "Catat Transaksi", icon: PlusCircle }]),
     { id: "bank", label: "Rekening Bank", icon: Wallet },
     { id: "portfolio", label: "Portofolio Aset", icon: PieChart },
     { id: "ecommerce", label: "E-Commerce", icon: ShoppingBag },
@@ -77,18 +84,19 @@ export default function Page() {
     { id: "pocket", label: "Pos Alokasi", icon: Split },
     { id: "inventory", label: "Inventaris Barang", icon: Package },
     { id: "budget", label: "Anggaran Kategori", icon: PiggyBank },
+    ...(isSuperadmin ? [{ id: "users", label: "Kelola User", icon: Users }] : []),
     { id: "configuration", label: "Pengaturan & Kategori", icon: Settings },
   ];
 
   // Auto-clear login error on input change
   useEffect(() => {
     if (loginError) setLoginError("");
-  }, [usernameInput, pinInput]);
+  }, [emailInput, pinInput]);
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!usernameInput || !pinInput) {
-      setLoginError("Username dan PIN wajib diisi!");
+    if (!emailInput || !pinInput) {
+      setLoginError("Email dan PIN wajib diisi!");
       return;
     }
     if (pinInput.length !== 6) {
@@ -98,7 +106,7 @@ export default function Page() {
 
     setIsSubmittingLogin(true);
     try {
-      const res = await login(usernameInput, pinInput);
+      const res = await login(emailInput, pinInput);
       if (res.status !== "success") {
         setLoginError(res.message || "PIN salah!");
       }
@@ -147,18 +155,21 @@ export default function Page() {
             <div className="space-y-4">
               <div>
                 <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                  Username
+                  Email
                 </label>
                 <div className="relative">
                   <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500">
-                    <UserIcon className="w-4 h-4" />
+                    <Mail className="w-4 h-4" />
                   </span>
                   <input
                     type="text"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
                     required
-                    value={usernameInput}
-                    onChange={(e) => setUsernameInput(e.target.value)}
-                    placeholder="Masukkan username"
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="nama@email.com"
                     className="w-full bg-slate-950/80 border border-slate-800 rounded-2xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-inner"
                   />
                 </div>
@@ -225,6 +236,8 @@ export default function Page() {
         return <InventoryView />;
       case "budget":
         return <BudgetView />;
+      case "users":
+        return isSuperadmin ? <UserManagementView /> : <DashboardView onSwitchTab={(tab) => setActiveTab(tab)} />;
       case "configuration":
         return <ConfigView />;
       default:
@@ -325,7 +338,7 @@ export default function Page() {
                     {user.username}
                   </p>
                   <span className="text-[8px] uppercase tracking-wider text-slate-500 font-bold">
-                    {user.role}
+                    {roleLabel(user.role)}
                   </span>
                 </div>
               )}
@@ -412,7 +425,7 @@ export default function Page() {
               <UserIcon className="w-4 h-4 text-emerald-400" />
               <div className="text-left">
                 <p className="text-xs font-bold text-white leading-tight">{user.username}</p>
-                <span className="text-[8px] uppercase tracking-wider text-slate-500">{user.role}</span>
+                <span className="text-[8px] uppercase tracking-wider text-slate-500">{roleLabel(user.role)}</span>
               </div>
             </div>
             <button
@@ -443,6 +456,14 @@ export default function Page() {
             >
               Ulangi Sync
             </button>
+          </div>
+        )}
+
+        {/* Viewer: mode lihat saja (penyimpanan juga ditolak di server) */}
+        {readOnly && (
+          <div className="bg-amber-50 border-b border-amber-100 text-amber-800 text-xs font-bold px-6 py-2.5 flex items-center gap-2">
+            <Eye className="w-3.5 h-3.5 shrink-0" />
+            Mode lihat saja: akun Viewer tidak bisa menambah, mengubah, atau menghapus data.
           </div>
         )}
 

@@ -12,14 +12,18 @@ function fail(message: string, status: number) {
 
 export async function POST(request: Request) {
   try {
-    const { username, pin } = await request.json();
+    const { email, pin } = await request.json();
+    const identifier = String(email || "").trim();
 
-    if (!username || !pin) {
-      return fail("Username dan PIN wajib diisi!", 400);
+    if (!identifier || !pin) {
+      return fail("Email dan PIN wajib diisi!", 400);
     }
 
-    const user = await prisma.user.findUnique({ where: { username: String(username) } });
-    if (!user) return fail("Username atau PIN salah!", 401);
+    // Login pakai email; username lama masih diterima supaya akun yang belum punya email tidak terkunci
+    const user = identifier.includes("@")
+      ? await prisma.user.findUnique({ where: { email: identifier.toLowerCase() } })
+      : await prisma.user.findUnique({ where: { username: identifier } });
+    if (!user) return fail("Email atau PIN salah!", 401);
 
     // Terkunci sementara setelah terlalu banyak salah PIN
     if (user.lockedUntil && user.lockedUntil > new Date()) {
@@ -40,7 +44,7 @@ export async function POST(request: Request) {
       });
       return locked
         ? fail(`PIN salah ${MAX_ATTEMPTS}x. Login dikunci ${LOCK_MINUTES} menit.`, 429)
-        : fail(`Username atau PIN salah! Sisa percobaan: ${MAX_ATTEMPTS - attempts}.`, 401);
+        : fail(`Email atau PIN salah! Sisa percobaan: ${MAX_ATTEMPTS - attempts}.`, 401);
     }
 
     // Berhasil: reset hitungan & upgrade PIN lama ke hash
@@ -56,6 +60,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({
       status: "success",
       username: user.username,
+      email: user.email,
       role: user.role,
     });
     response.cookies.set(SESSION_COOKIE, await createSessionToken(user.username), sessionCookieOptions);
