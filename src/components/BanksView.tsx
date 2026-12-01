@@ -1,11 +1,17 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo } from "react";
 import { useAppState } from "@/hooks/useAppState";
+import { canWrite } from "@/lib/users";
 import { Modal } from "./ui/Modal";
 import { AccountCard } from "./bank/AccountCard";
+import { AccountBrandIcon } from "./bank/AccountBrandIcon";
+import { ACCOUNT_BRANDS } from "./bank/accountBrands";
 import {
   CreditCard,
+  ArrowDownLeft,
+  ArrowUpRight,
+  Layers,
   Smartphone,
   Building2,
   Coins,
@@ -14,51 +20,20 @@ import {
   PlusCircle,
 } from "lucide-react";
 
-// Lightweight, fluid React Count-Up Component
-function AnimatedNumber({ value, formatter }: { value: number; formatter: (val: number) => string }) {
-  const [displayValue, setDisplayValue] = useState(0);
-  const startValueRef = useRef(0);
-  const startTimeRef = useRef<number | null>(null);
-  const duration = 1000; // 1s animation duration
-
-  useEffect(() => {
-    startValueRef.current = displayValue;
-    startTimeRef.current = null;
-    let animationFrameId: number;
-
-    const animate = (timestamp: number) => {
-      if (!startTimeRef.current) startTimeRef.current = timestamp;
-      const progress = Math.min((timestamp - startTimeRef.current) / duration, 1);
-      
-      // Easing: easeOutCubic
-      const easeProgress = 1 - Math.pow(1 - progress, 3);
-      
-      const currentVal = startValueRef.current + (value - startValueRef.current) * easeProgress;
-      setDisplayValue(currentVal);
-
-      if (progress < 1) {
-        animationFrameId = requestAnimationFrame(animate);
-      } else {
-        setDisplayValue(value);
-      }
-    };
-
-    animationFrameId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [value]);
-
-  return <>{formatter(displayValue)}</>;
-}
+type EditableAccount = { id: string; name: string; account_number?: string; wallet_name?: string };
 
 // E-wallet and E-money presets mapping
 const EWALLET_BRANDS = ["GoPay", "OVO", "DANA", "ShopeePay", "LinkAja"];
 const EMONEY_BRANDS = ["Flazz BCA", "E-Money Mandiri", "Brizzi BRI", "TapCash BNI", "KMT KRL"];
 
-const SHARE_COLORS = ["bg-emerald-400", "bg-emerald-300", "bg-emerald-200", "bg-slate-300", "bg-slate-400", "bg-slate-500"];
+
 
 export function BanksView() {
-  const { banks, addBank, updateBank, deleteBank, formatRp, showAlert, showConfirm, wallets } = useAppState();
+  const { banks, addBank, updateBank, deleteBank, formatRp, showAlert, showConfirm, wallets, user } = useAppState();
 
+  const editable = canWrite(user?.role);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [activeFilter, setActiveFilter] = useState("all");
 
   // Form states
@@ -72,7 +47,7 @@ export function BanksView() {
 
   // Edit states
   const [isEditOpen, setIsEditOpen] = useState(false);
-  const [editBankItem, setEditBankItem] = useState<any>(null);
+  const [editBankItem, setEditBankItem] = useState<EditableAccount | null>(null);
   const [editName, setEditName] = useState("");
   const [editNo, setEditNo] = useState("");
   const [editWallet, setEditWallet] = useState("Pribadi");
@@ -99,7 +74,7 @@ export function BanksView() {
   // Filter bank list
   const filteredBanks = useMemo(() => {
     if (activeFilter === "all") return banks;
-    return banks.filter((b) => b.account_type === activeFilter);
+    return banks.filter((b) => (b.account_type || "bank") === activeFilter);
   }, [banks, activeFilter]);
 
   // Asset and debt calculations
@@ -124,7 +99,8 @@ export function BanksView() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    let finalName = bankName;
+    if (saving) return;
+    let finalName = bankName.trim();
     if (bankType === "ewallet") {
       if (!ewalletBrand) {
         showAlert("Pilih brand E-Wallet!", "error");
@@ -147,25 +123,34 @@ export function BanksView() {
     const cleanBal = cleanNumber(initialBalance);
     const numNo = accountNumber || "-";
 
-    const res = await addBank(finalName, numNo, cleanBal, bankType, walletName.trim() || "Pribadi");
-    if (res.status === "success") {
-      showAlert(`${finalName} masuk dompet ${walletName.trim() || "Pribadi"} dengan saldo awal ${formatRp(cleanBal)}.`, "success", "Rekening ditambahkan");
-      // Reset form
-      setBankName("");
-      setAccountNumber("");
-      setInitialBalance("");
-      setEwalletBrand("");
-      setEmoneyBrand("");
-    } else {
-      showAlert(res.message || "Gagal membuat akun.", "error");
+    setSaving(true);
+    try {
+      const res = await addBank(finalName, numNo, cleanBal, bankType, walletName.trim() || "Pribadi");
+      if (res.status === "success") {
+        showAlert(`${finalName} masuk dompet ${walletName.trim() || "Pribadi"} dengan saldo awal ${formatRp(cleanBal)}.`, "success", "Rekening ditambahkan");
+        setIsAddOpen(false);
+        setActiveFilter("all");
+        // Reset form
+        setBankName("");
+        setAccountNumber("");
+        setInitialBalance("");
+        setEwalletBrand("");
+        setEmoneyBrand("");
+      } else {
+        showAlert(res.message || "Gagal membuat akun.", "error");
+      }
+    } catch {
+      showAlert("Tidak bisa menyimpan rekening. Coba lagi.", "error");
+    } finally {
+      setSaving(false);
     }
   };
 
   // Open Edit modal
-  const handleEditClick = (b: any) => {
+  const handleEditClick = (b: EditableAccount) => {
     setEditBankItem(b);
     setEditName(b.name);
-    setEditNo(b.account_number === "-" ? "" : b.account_number);
+    setEditNo(b.account_number === "-" ? "" : b.account_number || "");
     setEditWallet(b.wallet_name || "Pribadi");
     setIsEditOpen(true);
   };
@@ -173,7 +158,8 @@ export function BanksView() {
   // Submit Edit changes
   const handleEditSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editName) {
+    if (!editBankItem) return;
+    if (!editName.trim()) {
       showAlert("Nama akun wajib diisi!", "error");
       return;
     }
@@ -216,16 +202,6 @@ export function BanksView() {
     { id: "paylater", label: "Paylater", icon: ShoppingBag },
   ];
 
-  // Porsi tiap rekening terhadap aset likuid (untuk bar komposisi)
-  const assetShares = banks
-    .filter((b) => b.account_type !== "credit_card" && b.account_type !== "paylater" && Number(b.currentBalance) > 0)
-    .map((b) => ({
-      id: b.id,
-      name: b.name,
-      pct: stats.assets > 0 ? (Number(b.currentBalance) / stats.assets) * 100 : 0,
-    }))
-    .sort((a, b) => b.pct - a.pct);
-
   const groupedBanks = ACCOUNT_TYPES.map((t) => {
     const items = filteredBanks.filter((b) => (b.account_type || "bank") === t.id);
     const subtotal = items.reduce((sum, b) => sum + (Number(b.currentBalance) || 0), 0);
@@ -233,49 +209,41 @@ export function BanksView() {
   }).filter((g) => g.items.length > 0);
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-      {/* Sidebar Filter and Form */}
-      <div className="lg:col-span-1 space-y-6">
-        {/* Filters */}
-        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-          <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-3">Tipe Rekening</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {[{ id: "all", label: "Semua" }, ...ACCOUNT_TYPES].map((f) => (
-              <button
-                key={f.id}
-                onClick={() => setActiveFilter(f.id)}
-                className={`px-3 py-1.5 text-xs font-bold rounded-lg border transition-colors ${
-                  activeFilter === f.id
-                    ? "bg-slate-900 border-slate-900 text-white"
-                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                {f.label}
-              </button>
-            ))}
-          </div>
-        </div>
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div><p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">MY MONEY</p><h1 className="text-3xl font-semibold tracking-tight text-slate-900">Rekening & dompet</h1><p className="mt-2 text-sm text-slate-500">Satu pandangan untuk semua saldo lo.</p></div>
+        {editable && <button type="button" aria-haspopup="dialog" onClick={() => setIsAddOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-800 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"><PlusCircle className="size-4" />Tambah rekening</button>}
+      </header>
 
-        {/* Add bank form */}
-        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-          <div className="flex items-center gap-3 mb-5">
-            <div className="p-2 bg-slate-100 text-slate-600 rounded-xl shrink-0">
-              <PlusCircle className="w-4 h-4" />
+      <section aria-label="Ringkasan rekening" className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
+        <div className="relative isolate flex min-h-56 flex-col justify-between overflow-hidden rounded-[28px] bg-[#1c3027] p-6 text-white sm:p-8">
+          <div aria-hidden="true" className="pointer-events-none absolute -right-24 -top-32 -z-10 size-96 rounded-full border-[48px] border-emerald-200/[0.06]" />
+          <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-8 -z-10 size-80 rounded-full border border-emerald-200/10" />
+          <div className="flex items-center justify-between gap-3"><p className="text-sm text-emerald-100/75">Total saldo bersih</p><div className="flex size-10 items-center justify-center rounded-full border border-white/10 bg-white/5"><Wallet className="size-5 text-emerald-200" /></div></div>
+          <p className="my-4 break-words text-4xl font-medium tracking-tight tabular-nums sm:text-5xl">{formatRp(stats.assets - stats.debt)}</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4"><span className="flex items-center gap-2 text-xs text-white/65"><Layers className="size-3.5" />{banks.length} rekening terdaftar</span><span className="text-[10px] uppercase tracking-[0.15em] text-emerald-200/60">Your money, in focus</span></div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+          <div className="flex min-w-0 items-center gap-3 rounded-[24px] border border-emerald-100 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-start sm:p-5"><span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><ArrowDownLeft className="size-5" /></span><div className="min-w-0"><p className="text-xs text-emerald-900/65">Aset likuid</p><p className="mt-1 break-words text-lg font-semibold tracking-tight text-emerald-900 tabular-nums sm:text-2xl">{formatRp(stats.assets)}</p></div></div>
+          <div className="flex min-w-0 items-center gap-3 rounded-[24px] border border-slate-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-start sm:p-5"><span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-orange-50 text-orange-600"><ArrowUpRight className="size-5" /></span><div className="min-w-0"><p className="text-xs text-slate-500">Kartu & paylater</p><p className={`mt-1 break-words text-lg font-semibold tracking-tight tabular-nums sm:text-2xl ${stats.debt > 0 ? "text-rose-600" : "text-slate-900"}`}>{formatRp(stats.debt)}</p></div></div>
+        </div>
+      </section>
+
+      {editable && <Modal isOpen={isAddOpen} onClose={() => setIsAddOpen(false)} title="Tambah rekening">
+          <form onSubmit={handleSubmit} className="space-y-4" aria-busy={saving}>
+            <div className="flex items-center gap-3 rounded-2xl bg-slate-50 p-3">
+              <AccountBrandIcon name={bankType === "ewallet" ? ewalletBrand : bankType === "emoney" ? emoneyBrand : bankName} type={bankType} />
+              <p className="text-xs leading-relaxed text-slate-500">Logo mengikuti nama bank atau layanan yang dipilih.</p>
             </div>
-            <h3 className="text-[10px] font-extrabold text-slate-800 uppercase tracking-wider">
-              Tambah Akun Rekening
-            </h3>
-          </div>
-          <form onSubmit={handleSubmit} className="space-y-4">
             {/* Type */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label htmlFor="new-account-1" className="block text-xs font-medium text-slate-600 mb-2">
                 Tipe Akun
               </label>
-              <select
+              <select id="new-account-1"
                 value={bankType}
                 onChange={(e) => setBankType(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                className="w-full rounded-xl border border-slate-200 p-3 text-base bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
               >
                 <option value="bank">Bank / Rekening</option>
                 <option value="ewallet">E-Wallet</option>
@@ -289,14 +257,14 @@ export function BanksView() {
             {/* Name input conditional */}
             {bankType === "ewallet" ? (
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label htmlFor="new-account-2" className="block text-xs font-medium text-slate-600 mb-2">
                   Brand E-Wallet
                 </label>
-                <select
+                <select id="new-account-2"
                   required
                   value={ewalletBrand}
                   onChange={(e) => setEwalletBrand(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                  className="w-full rounded-xl border border-slate-200 p-3 text-base bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
                 >
                   <option value="">Pilih Brand...</option>
                   {EWALLET_BRANDS.map((b) => (
@@ -308,14 +276,14 @@ export function BanksView() {
               </div>
             ) : bankType === "emoney" ? (
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label htmlFor="new-account-3" className="block text-xs font-medium text-slate-600 mb-2">
                   Jenis E-Money
                 </label>
-                <select
+                <select id="new-account-3"
                   required
                   value={emoneyBrand}
                   onChange={(e) => setEmoneyBrand(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 p-3 text-sm bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                  className="w-full rounded-xl border border-slate-200 p-3 text-base bg-white focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
                 >
                   <option value="">Pilih Jenis...</option>
                   {EMONEY_BRANDS.map((b) => (
@@ -327,13 +295,14 @@ export function BanksView() {
               </div>
             ) : (
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label htmlFor="new-account-4" className="block text-xs font-medium text-slate-600 mb-2">
                   Nama Akun / Nama Bank
                 </label>
-                <input
+                <input id="new-account-4"
                   type="text"
                   required
                   value={bankName}
+                  list="indonesia-account-brands"
                   onChange={(e) => setBankName(e.target.value)}
                   placeholder={
                     bankType === "paylater"
@@ -344,173 +313,86 @@ export function BanksView() {
                       ? "Misal: Dompet Utama"
                       : "Misal: BCA, Bank Mandiri"
                   }
-                  className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                  className="w-full rounded-xl border border-slate-200 p-3 text-base focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
                 />
+                <datalist id="indonesia-account-brands">
+                  {ACCOUNT_BRANDS.filter(brand => brand.types.includes(bankType)).map(brand => <option key={brand.id} value={brand.label} />)}
+                </datalist>
               </div>
             )}
 
             {/* Account Number (skip for Cash) */}
             {bankType !== "cash" && (
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label htmlFor="new-account-5" className="block text-xs font-medium text-slate-600 mb-2">
                   {bankType === "ewallet" ? "Nomor HP E-Wallet" : "Nomor Rekening / Kartu"}
                 </label>
-                <input
+                <input id="new-account-5"
                   type="text"
+                  inputMode="numeric"
                   value={accountNumber}
                   onChange={(e) => setAccountNumber(e.target.value)}
                   placeholder="Misal: 08123456... atau 123456..."
-                  className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                  className="w-full rounded-xl border border-slate-200 p-3 text-base focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
                 />
               </div>
             )}
 
             {/* Dompet */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label htmlFor="new-account-6" className="block text-xs font-medium text-slate-600 mb-2">
                 Dompet / Buku
               </label>
-              <input
+              <input id="new-account-6"
                 list="wallet-options"
                 value={walletName}
                 onChange={(e) => setWalletName(e.target.value)}
                 placeholder="Pribadi, Kontrakan, Usaha..."
-                className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                className="w-full rounded-xl border border-slate-200 p-3 text-base focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
               />
               <datalist id="wallet-options">
                 {wallets.map((w) => (
                   <option key={w} value={w} />
                 ))}
               </datalist>
-              <p className="text-[10px] text-slate-400 mt-1.5">Pisahkan keuangan kontrakan/usaha dari pribadi. Ketik nama baru untuk membuat dompet.</p>
+              <p className="text-[10px] text-slate-400 mt-1.5">Ketik nama baru untuk membuat dompet.</p>
             </div>
 
             {/* Initial Balance */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label htmlFor="new-account-7" className="block text-xs font-medium text-slate-600 mb-2">
                 Saldo Awal
               </label>
-              <input
+              <input id="new-account-7"
                 type="text"
                 required
+                inputMode="numeric"
                 value={initialBalance}
                 onChange={(e) => handleAmountChange(e.target.value, setInitialBalance)}
                 placeholder="Rp 0"
-                className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
+                className="w-full rounded-xl border border-slate-200 p-3 text-base focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 outline-none transition-all"
               />
             </div>
 
             <button
               type="submit"
-              className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-sm shadow-md shadow-emerald-100 transition-all flex items-center justify-center gap-2"
+              disabled={saving}
+              className="sm:col-span-2 w-full py-3 disabled:opacity-50 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-sm  transition-all flex items-center justify-center gap-2"
             >
               <PlusCircle className="w-4 h-4 shrink-0" />
-              <span>Simpan Rekening</span>
+              <span>{saving ? "Menyimpan..." : "Simpan rekening"}</span>
             </button>
           </form>
-        </div>
+      </Modal>}
+
+      <div aria-label="Filter tipe rekening" className="flex gap-1 overflow-x-auto rounded-2xl border border-slate-200/80 bg-white p-1.5 custom-scrollbar">
+        {[{ id: "all", label: "Semua" }, ...ACCOUNT_TYPES].map(filter => <button key={filter.id} aria-pressed={activeFilter === filter.id} onClick={() => setActiveFilter(filter.id)} className={`min-h-11 shrink-0 rounded-xl px-4 text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-600 ${activeFilter === filter.id ? "bg-emerald-100 text-emerald-900" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}>{filter.label}</button>)}
       </div>
 
-      {/* Main */}
-      <div className="lg:col-span-2 space-y-6">
-        {/* Ringkasan ringkas */}
-        <div className="bg-slate-900 text-white rounded-2xl px-5 py-4 shadow-lg relative overflow-hidden opacity-0 animate-fade-in-up">
-          <div className="absolute -right-16 -top-24 w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-          <div className="relative flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
-            <div>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Saldo Bersih</p>
-              <p className="text-2xl font-black tabular-nums tracking-tight leading-tight">
-                <AnimatedNumber value={stats.assets - stats.debt} formatter={formatRp} />
-              </p>
-            </div>
-            <div className="flex items-center gap-6 text-right">
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Aset Likuid</p>
-                <p className="text-xs font-black tabular-nums mt-0.5">
-                  <AnimatedNumber value={stats.assets} formatter={formatRp} />
-                </p>
-              </div>
-              <div className="w-px h-7 bg-white/10" />
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Hutang Kartu</p>
-                <p className={`text-xs font-black tabular-nums mt-0.5 ${stats.debt > 0 ? "text-rose-400" : ""}`}>
-                  <AnimatedNumber value={stats.debt} formatter={formatRp} />
-                </p>
-              </div>
-              <div className="w-px h-7 bg-white/10" />
-              <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Akun</p>
-                <p className="text-xs font-black tabular-nums mt-0.5">{banks.length}</p>
-              </div>
-            </div>
-          </div>
-
-          {assetShares.length > 0 && (
-            <div className="relative mt-3.5 flex items-center gap-4">
-              <div className="flex-1 flex h-1.5 rounded-full overflow-hidden bg-white/10 gap-px">
-                {assetShares.map((a, idx) => (
-                  <div
-                    key={a.id}
-                    className={`${SHARE_COLORS[idx % SHARE_COLORS.length]} animate-bar-grow`}
-                    style={{ width: `${a.pct}%`, animationDelay: `${200 + idx * 80}ms` }}
-                    title={`${a.name} ${a.pct.toFixed(1)}%`}
-                  />
-                ))}
-              </div>
-              <div className="hidden sm:flex items-center gap-3 shrink-0">
-                {assetShares.slice(0, 3).map((a, idx) => (
-                  <span key={a.id} className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-300">
-                    <span className={`w-1.5 h-1.5 rounded-full ${SHARE_COLORS[idx % SHARE_COLORS.length]}`} />
-                    <span className="max-w-[110px] truncate">{a.name}</span>
-                    <span className="text-slate-500 tabular-nums">{a.pct.toFixed(0)}%</span>
-                  </span>
-                ))}
-                {assetShares.length > 3 && (
-                  <span className="text-[10px] font-semibold text-slate-500">+{assetShares.length - 3}</span>
-                )}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Rekening per tipe */}
-        {groupedBanks.length === 0 ? (
-          <div className="bg-white border border-dashed border-slate-200 rounded-2xl p-10 text-center text-sm text-slate-400 font-semibold">
-            Belum ada rekening dengan tipe ini.
-          </div>
-        ) : (
-          groupedBanks.map((g, gi) => (
-            <section key={g.id}>
-              <div className="flex items-center justify-between mb-3 px-1">
-                <h4 className="text-[10px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                  <g.icon className="w-3.5 h-3.5" /> {g.label}
-                  <span className="text-slate-300">· {g.items.length}</span>
-                </h4>
-                <span className="text-[11px] font-bold text-slate-500 tabular-nums">{formatRp(g.subtotal)}</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                {g.items.map((b, idx) => {
-                  const balance = Number(b.currentBalance) || 0;
-                  const isDebtType = b.account_type === "credit_card" || b.account_type === "paylater";
-                  const share = !isDebtType && stats.assets > 0 && balance > 0 ? (balance / stats.assets) * 100 : 0;
-                  return (
-                    <AccountCard
-                      key={b.id}
-                      bank={b}
-                      typeLabel={b.wallet_name && b.wallet_name !== "Pribadi" ? `${g.label} · ${b.wallet_name}` : g.label}
-                      share={share}
-                      delayMs={120 + (gi * 3 + idx) * 80}
-                      renderAmount={(v) => <AnimatedNumber value={v} formatter={formatRp} />}
-                      onEdit={() => handleEditClick(b)}
-                      onDelete={() => handleDeleteClick(b.id)}
-                    />
-                  );
-                })}
-              </div>
-            </section>
-          ))
-        )}
-      </div>
+      {groupedBanks.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-200 py-14 text-center"><Wallet className="mx-auto mb-4 size-7 text-slate-400" /><p className="font-medium text-slate-700">Belum ada rekening{activeFilter !== "all" ? " dengan tipe ini" : ""}.</p><p className="mt-2 text-sm text-slate-500">{editable ? "Tambah rekening untuk mulai mencatat saldo." : "Rekening akan muncul di sini setelah ditambahkan."}</p></div> : groupedBanks.map(group => <section key={group.id}>
+        <div className="mb-3 flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-sm font-medium text-slate-600"><group.icon className="size-4" />{group.label}<span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">{group.items.length}</span></h2><span className="text-xs text-slate-500 tabular-nums">{formatRp(group.subtotal)}</span></div>
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{group.items.map(bank => <AccountCard key={bank.id} bank={bank} typeLabel={bank.wallet_name || "Pribadi"} renderAmount={formatRp} onEdit={() => handleEditClick(bank)} onDelete={() => handleDeleteClick(bank.id)} editable={editable} />)}</div>
+      </section>)}
 
       {/* Edit Modal */}
       <Modal
@@ -528,17 +410,17 @@ export function BanksView() {
               required
               value={editName}
               onChange={(e) => setEditName(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+              className="w-full rounded-xl border border-slate-200 p-3 text-base focus:ring-2 focus:ring-emerald-500 outline-none"
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nomor Rekening</label>
               <input
                 value={editNo}
                 onChange={(e) => setEditNo(e.target.value)}
                 placeholder="-"
-                className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                className="w-full rounded-xl border border-slate-200 p-3 text-base focus:ring-2 focus:ring-emerald-500 outline-none"
               />
             </div>
             <div>
@@ -547,7 +429,7 @@ export function BanksView() {
                 list="wallet-options-edit"
                 value={editWallet}
                 onChange={(e) => setEditWallet(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none"
+                className="w-full rounded-xl border border-slate-200 p-3 text-base focus:ring-2 focus:ring-emerald-500 outline-none"
               />
               <datalist id="wallet-options-edit">
                 {wallets.map((w) => (

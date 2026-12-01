@@ -232,7 +232,7 @@ export function CategoryManager() {
   };
 
   return (
-    <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex flex-col h-[650px]">
+    <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm flex flex-col h-[650px] lg:h-[calc(100vh-3rem)] lg:min-h-[650px] lg:sticky lg:top-6 lg:self-start">
       <div className="flex items-center gap-3 mb-5">
         <div className="p-2.5 bg-emerald-50 text-emerald-600 rounded-xl">
           <Layers className="w-5 h-5" />
