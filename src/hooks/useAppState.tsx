@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, createContext, useContext } from "react";
-import { apiService, ApiResult } from "@/lib/services/api";
+import { apiService, ApiResult, type ProfileUpdate } from "@/lib/services/api";
 import { formatRupiah, MASKED_AMOUNT } from "@/lib/format";
 import type { InstallmentRecord } from "@/lib/installments";
 import type { PocketRecord } from "@/lib/pockets";
@@ -25,7 +25,8 @@ const DEFAULT_TOAST_TITLE: Record<ToastType, string> = {
 const MAX_TOASTS = 4;
 
 export interface AppState {
-  user: { username: string; email: string | null; role: string } | null;
+  /** mustChangePassword: login dengan password lemah, aplikasi terkunci sampai password diganti */
+  user: { username: string; email: string | null; role: string; mustChangePassword: boolean } | null;
   categories: any[];
   banks: any[];
   transactions: any[];
@@ -47,9 +48,9 @@ export interface AppState {
 
 interface AppStateContextType extends AppState {
   refreshData: () => Promise<void>;
-  login: (email: string, pin: string) => Promise<ApiResult>;
+  login: (email: string, password: string) => Promise<ApiResult>;
   logout: () => Promise<void>;
-  updateProfile: (username?: string, pin?: string, email?: string) => Promise<ApiResult>;
+  updateProfile: (data: ProfileUpdate) => Promise<ApiResult>;
   
   // Mutations
   addCategory: (name: string, type: string, parentId?: string) => Promise<ApiResult>;
@@ -265,15 +266,18 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       try {
         const sessionRes = await apiService.getSession();
         if (sessionRes.status === "success" && (sessionRes as any).username) {
+          const mustChangePassword = !!(sessionRes as any).mustChangePassword;
           setState((s) => ({
             ...s,
             user: {
               username: (sessionRes as any).username,
               email: (sessionRes as any).email ?? null,
               role: (sessionRes as any).role || "admin",
+              mustChangePassword,
             },
           }));
-          await refreshData();
+          // Data baru dimuat setelah password diganti (API data ditolak server sebelum itu)
+          if (!mustChangePassword) await refreshData();
         }
       } catch (err) {
         // Not logged in or expired
@@ -284,16 +288,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     initSession();
   }, [refreshData]);
 
-  const login = async (email: string, pin: string): Promise<ApiResult> => {
+  const login = async (email: string, password: string): Promise<ApiResult> => {
     setState((s) => ({ ...s, syncing: true }));
-    const res = await apiService.login(email, pin);
+    const res = await apiService.login(email, password);
     if (res.status === "success") {
+      const mustChangePassword = !!(res as any).mustChangePassword;
       setState((s) => ({
         ...s,
-        user: { username: (res as any).username, email: (res as any).email ?? null, role: (res as any).role || "admin" },
+        user: {
+          username: (res as any).username,
+          email: (res as any).email ?? null,
+          role: (res as any).role || "admin",
+          mustChangePassword,
+        },
         syncing: false,
       }));
-      await refreshData();
+      if (!mustChangePassword) await refreshData();
     } else {
       setState((s) => ({ ...s, syncing: false }));
     }
@@ -309,15 +319,21 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
-  const updateProfile = async (username?: string, pin?: string, email?: string): Promise<ApiResult> => {
+  const updateProfile = async (data: ProfileUpdate): Promise<ApiResult> => {
     setState((s) => ({ ...s, syncing: true }));
-    const res = await apiService.updateProfile(username, pin, email);
+    const res = await apiService.updateProfile(data);
     if (res.status === "success") {
+      const wasLocked = !!state.user?.mustChangePassword;
+      const mustChangePassword = !!(res as any).mustChangePassword;
       setState((s) => ({
         ...s,
-        user: s.user ? { ...s.user, username: (res as any).username, email: (res as any).email ?? null } : null,
+        user: s.user
+          ? { ...s.user, username: (res as any).username, email: (res as any).email ?? null, mustChangePassword }
+          : null,
         syncing: false,
       }));
+      // Baru selesai ganti password wajib: sekarang data boleh dimuat
+      if (wasLocked && !mustChangePassword) await refreshData();
     } else {
       setState((s) => ({ ...s, syncing: false }));
     }

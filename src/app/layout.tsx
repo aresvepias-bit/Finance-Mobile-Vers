@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { AppStateProvider } from "@/hooks/useAppState";
 import "./globals.css";
@@ -16,6 +16,12 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Smart Wallet - Personal Finance",
   description: "Aplikasi keuangan pribadi modern yang melacak pengeluaran, anggaran, portofolio, dan langganan.",
+};
+
+// Warna bilah browser HP mengikuti latar gelap; viewportFit supaya safe-area (notch) terbaca
+export const viewport: Viewport = {
+  themeColor: "#020617",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({

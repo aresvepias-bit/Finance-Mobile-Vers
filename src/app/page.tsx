@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { useAppState } from "@/hooks/useAppState";
 import {
   LayoutDashboard,
@@ -18,8 +18,6 @@ import {
   Split,
   Eye,
   EyeOff,
-  Lock,
-  Mail,
   User as UserIcon,
   Menu,
   X,
@@ -46,6 +44,8 @@ import { InstallmentView } from "@/components/InstallmentView";
 import { PocketView } from "@/components/PocketView";
 import { UserManagementView } from "@/components/UserManagementView";
 import { CustomConfirmAlert } from "@/components/ui/CustomConfirmAlert";
+import { LoginScreen } from "@/components/auth/LoginScreen";
+import { ChangePasswordScreen } from "@/components/auth/ChangePasswordScreen";
 
 export default function Page() {
   const {
@@ -53,7 +53,6 @@ export default function Page() {
     loading,
     syncing,
     error,
-    login,
     logout,
     refreshData,
     hideNumbers,
@@ -61,10 +60,6 @@ export default function Page() {
   } = useAppState();
 
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [emailInput, setEmailInput] = useState("");
-  const [pinInput, setPinInput] = useState("");
-  const [loginError, setLoginError] = useState("");
-  const [isSubmittingLogin, setIsSubmittingLogin] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
@@ -88,35 +83,6 @@ export default function Page() {
     { id: "configuration", label: "Pengaturan & Kategori", icon: Settings },
   ];
 
-  // Auto-clear login error on input change
-  useEffect(() => {
-    if (loginError) setLoginError("");
-  }, [emailInput, pinInput]);
-
-  const handleLoginSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!emailInput || !pinInput) {
-      setLoginError("Email dan PIN wajib diisi!");
-      return;
-    }
-    if (pinInput.length !== 6) {
-      setLoginError("PIN harus terdiri dari 6 digit angka!");
-      return;
-    }
-
-    setIsSubmittingLogin(true);
-    try {
-      const res = await login(emailInput, pinInput);
-      if (res.status !== "success") {
-        setLoginError(res.message || "PIN salah!");
-      }
-    } catch (err) {
-      setLoginError("Terjadi kesalahan koneksi database.");
-    } finally {
-      setIsSubmittingLogin(false);
-    }
-  };
-
   // Loading Screen
   if (loading) {
     return (
@@ -132,84 +98,11 @@ export default function Page() {
     );
   }
 
-  // Auth Screen (PIN Lock)
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center min-h-screen bg-slate-950 font-sans relative overflow-hidden px-4">
-        {/* Animated Background Gradients */}
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-emerald-600/20 rounded-full blur-3xl animate-pulse duration-[8s]" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-teal-600/20 rounded-full blur-3xl animate-pulse duration-[12s]" />
+  // Belum login
+  if (!user) return <LoginScreen />;
 
-        <div className="w-full max-w-md bg-slate-900/60 backdrop-blur-xl border border-slate-800 rounded-3xl p-8 shadow-2xl relative z-10">
-          <div className="text-center space-y-2 mb-8">
-            <div className="inline-flex items-center justify-center p-3 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl shadow-lg shadow-emerald-500/30">
-              <Lock className="w-6 h-6 text-white" />
-            </div>
-            <h1 className="text-2xl font-black text-white tracking-tight">Smart Wallet</h1>
-            <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">
-              Personal Finance Manager
-            </p>
-          </div>
-
-          <form onSubmit={handleLoginSubmit} className="space-y-6">
-            <div className="space-y-4">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                  Email
-                </label>
-                <div className="relative">
-                  <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center text-slate-500">
-                    <Mail className="w-4 h-4" />
-                  </span>
-                  <input
-                    type="text"
-                    inputMode="email"
-                    autoComplete="email"
-                    autoCapitalize="none"
-                    required
-                    value={emailInput}
-                    onChange={(e) => setEmailInput(e.target.value)}
-                    placeholder="nama@email.com"
-                    className="w-full bg-slate-950/80 border border-slate-800 rounded-2xl pl-10 pr-4 py-3 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-inner"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2">
-                  PIN Keamanan (6 Digit)
-                </label>
-                <input
-                  type="password"
-                  maxLength={6}
-                  required
-                  value={pinInput}
-                  onChange={(e) => setPinInput(e.target.value.replace(/\D/g, ""))}
-                  placeholder="••••••"
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-2xl px-4 py-3 text-center text-xl tracking-[0.75em] font-black text-emerald-400 placeholder-slate-700 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all shadow-inner"
-                />
-              </div>
-            </div>
-
-            {loginError && (
-              <div className="bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs px-4 py-3 rounded-2xl font-bold flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0" />
-                {loginError}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              disabled={isSubmittingLogin}
-              className="w-full bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white rounded-2xl py-3.5 font-bold text-sm shadow-lg shadow-emerald-500/25 transition-transform hover:scale-[1.01] active:scale-[0.99] disabled:opacity-55 disabled:cursor-not-allowed"
-            >
-              {isSubmittingLogin ? "Memproses..." : "Masuk Ke Dashboard"}
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
+  // Login dengan password lemah: wajib ganti dulu (server juga menolak API data)
+  if (user.mustChangePassword) return <ChangePasswordScreen />;
 
   // Active View Renderer
   const renderActiveView = () => {

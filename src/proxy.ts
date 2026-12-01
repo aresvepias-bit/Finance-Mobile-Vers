@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { prisma } from "@/lib/db";
-import { SESSION_COOKIE, verifySessionToken } from "@/lib/session";
+import { SESSION_COOKIE, verifySession } from "@/lib/session";
 import { canManageUsers, canWrite } from "@/lib/users";
 
 // Endpoint yang boleh diakses tanpa login
@@ -16,8 +16,14 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   if (PUBLIC_API.includes(pathname)) return NextResponse.next();
 
-  const username = await verifySessionToken(request.cookies.get(SESSION_COOKIE)?.value);
-  if (!username) return deny("Sesi berakhir, silakan login ulang.", 401);
+  const session = await verifySession(request.cookies.get(SESSION_COOKIE)?.value);
+  if (!session) return deny("Sesi berakhir, silakan login ulang.", 401);
+  const { username } = session;
+
+  // Password lemah: hanya boleh akses /api/auth/* (ganti password lewat profil) sampai diganti
+  if (session.mustChangePassword && !pathname.startsWith("/api/auth/")) {
+    return deny("Ganti password dulu sebelum memakai aplikasi.", 403);
+  }
 
   // Peran dibaca dari database tiap request, supaya user yang dihapus atau diubah perannya langsung berlaku
   let role: string;
@@ -32,7 +38,7 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/users") && !canManageUsers(role)) {
     return deny("Hanya Superadmin yang bisa mengelola user.", 403);
   }
-  // Viewer hanya boleh membaca; ubah email/PIN sendiri (/api/auth/profile) tetap boleh
+  // Viewer hanya boleh membaca; ubah email/password sendiri (/api/auth/profile) tetap boleh
   if (request.method !== "GET" && !pathname.startsWith("/api/auth/") && !canWrite(role)) {
     return deny("Akun Viewer hanya bisa melihat data, tidak bisa mengubah.", 403);
   }

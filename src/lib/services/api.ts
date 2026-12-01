@@ -4,6 +4,14 @@ export interface ApiResult<T = any> {
   data?: T;
 }
 
+export interface ProfileUpdate {
+  username?: string;
+  email?: string;
+  newPassword?: string;
+  /** Wajib saat mengganti password atau email */
+  currentPassword?: string;
+}
+
 const handleResponse = async (res: Response): Promise<ApiResult> => {
   try {
     const data = await res.json();
@@ -22,11 +30,11 @@ const handleResponse = async (res: Response): Promise<ApiResult> => {
 
 export const apiService = {
   // Auth APIs
-  async login(email: string, pin: string): Promise<ApiResult> {
+  async login(email: string, password: string): Promise<ApiResult> {
     const res = await fetch("/api/auth/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, pin }),
+      body: JSON.stringify({ email, password }),
     });
     return handleResponse(res);
   },
@@ -41,11 +49,11 @@ export const apiService = {
     return handleResponse(res);
   },
 
-  async updateProfile(username?: string, pin?: string, email?: string): Promise<ApiResult> {
+  async updateProfile(data: ProfileUpdate): Promise<ApiResult> {
     const res = await fetch("/api/auth/profile", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ username, email, pin }),
+      body: JSON.stringify(data),
     });
     return handleResponse(res);
   },
@@ -56,7 +64,7 @@ export const apiService = {
     return handleResponse(res);
   },
 
-  async addUser(data: { username: string; email: string; pin: string; role: string }): Promise<ApiResult> {
+  async addUser(data: { username: string; email: string; password: string; role: string }): Promise<ApiResult> {
     const res = await fetch("/api/users", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -65,7 +73,7 @@ export const apiService = {
     return handleResponse(res);
   },
 
-  async updateUser(data: { id: string; username?: string; email?: string; role?: string; pin?: string; unlock?: boolean }): Promise<ApiResult> {
+  async updateUser(data: { id: string; username?: string; email?: string; role?: string; password?: string; unlock?: boolean }): Promise<ApiResult> {
     const res = await fetch("/api/users", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },

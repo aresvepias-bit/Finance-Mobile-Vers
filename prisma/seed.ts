@@ -28,7 +28,7 @@ async function main() {
   const admin = await prisma.user.create({
     data: {
       username: "admin",
-      pin: "123456", // Default PIN
+      password: "123456", // Default lama; wajib diganti saat login pertama
       role: "superadmin",
     },
   });

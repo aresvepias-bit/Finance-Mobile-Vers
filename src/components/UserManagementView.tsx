@@ -3,10 +3,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useAppState } from "@/hooks/useAppState";
 import { apiService } from "@/lib/services/api";
-import { ROLES, ROLE_INFO, isValidEmail, type Role, type UserRecord } from "@/lib/users";
+import { ROLES, ROLE_INFO, PASSWORD_RULE, isValidEmail, passwordProblem, type Role, type UserRecord } from "@/lib/users";
 import { Lock, Mail, Pencil, Plus, Trash2, Unlock, Users, X } from "lucide-react";
 
-const emptyForm = { id: "", username: "", email: "", pin: "", role: "admin" as Role };
+const emptyForm = { id: "", username: "", email: "", password: "", role: "admin" as Role };
 
 const ROLE_BADGE: Record<Role, string> = {
   superadmin: "bg-amber-50 text-amber-700 border-amber-100",
@@ -15,7 +15,7 @@ const ROLE_BADGE: Record<Role, string> = {
 };
 
 export function UserManagementView() {
-  const { user, updateProfile, showAlert, showConfirm } = useAppState();
+  const { user, showAlert, showConfirm } = useAppState();
 
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
@@ -42,18 +42,15 @@ export function UserManagementView() {
     loadUsers();
   }, [loadUsers]);
 
-  const editing = form.id ? users.find((u) => u.id === form.id) : undefined;
-  const editingSelf = !!editing && editing.username === user?.username;
-
-  const startEdit = (u: UserRecord) => setForm({ id: u.id, username: u.username, email: u.email || "", pin: "", role: u.role });
+  const startEdit = (u: UserRecord) => setForm({ id: u.id, username: u.username, email: u.email || "", password: "", role: u.role });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const username = form.username.trim();
     const email = form.email.trim();
 
-    if (!username || !email || (!form.id && !form.pin)) {
-      showAlert(form.id ? "Username dan email wajib diisi!" : "Username, email, dan PIN wajib diisi!", "error");
+    if (!username || !email || (!form.id && !form.password)) {
+      showAlert(form.id ? "Username dan email wajib diisi!" : "Username, email, dan password wajib diisi!", "error");
       return;
     }
     if (username.includes("@")) {
@@ -64,18 +61,16 @@ export function UserManagementView() {
       showAlert("Format email tidak valid!", "error");
       return;
     }
-    if (form.pin && form.pin.length !== 6) {
-      showAlert("PIN harus 6 digit angka!", "error");
+    const problem = form.password ? passwordProblem(form.password) : null;
+    if (problem) {
+      showAlert(problem, "error");
       return;
     }
 
     setSaving(true);
-    // Akun sendiri lewat update profil, supaya nama di sidebar & sesi ikut diperbarui
-    const res = editingSelf
-      ? await updateProfile(username, form.pin || undefined, email)
-      : form.id
-        ? await apiService.updateUser({ id: form.id, username, email, role: form.role, pin: form.pin || undefined })
-        : await apiService.addUser({ username, email, pin: form.pin, role: form.role });
+    const res = form.id
+      ? await apiService.updateUser({ id: form.id, username, email, role: form.role, password: form.password || undefined })
+      : await apiService.addUser({ username, email, password: form.password, role: form.role });
     setSaving(false);
 
     if (res.status === "success") {
@@ -172,23 +167,23 @@ export function UserManagementView() {
               <label className={labelCls}>
                 {form.id ? (
                   <>
-                    Reset PIN <span className="normal-case font-semibold text-slate-300">(kosongkan bila tidak diubah)</span>
+                    Reset Password <span className="normal-case font-semibold text-slate-300">(kosongkan bila tidak diubah)</span>
                   </>
                 ) : (
-                  "PIN (6 Digit)"
+                  "Password Awal"
                 )}
               </label>
               <input
                 type="password"
-                inputMode="numeric"
                 autoComplete="new-password"
-                maxLength={6}
+                maxLength={128}
                 required={!form.id}
-                value={form.pin}
-                onChange={(e) => setForm({ ...form, pin: e.target.value.replace(/\D/g, "") })}
-                placeholder="••••••"
-                className={`${inputCls} tracking-[0.5em] font-bold`}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+                placeholder="Minimal 8 karakter"
+                className={inputCls}
               />
+              <p className="text-[10px] text-slate-400 font-semibold mt-1.5">{PASSWORD_RULE} Berikan ke user lewat jalur pribadi.</p>
             </div>
 
             <div>
@@ -200,10 +195,9 @@ export function UserManagementView() {
                     <button
                       key={role}
                       type="button"
-                      disabled={editingSelf}
                       onClick={() => setForm({ ...form, role })}
-                      className={`w-full text-left rounded-xl border px-3 py-2.5 transition-all disabled:cursor-not-allowed ${
-                        active ? "border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500" : "border-slate-200 hover:bg-slate-50 disabled:opacity-50"
+                      className={`w-full text-left rounded-xl border px-3 py-2.5 transition-all ${
+                        active ? "border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500" : "border-slate-200 hover:bg-slate-50"
                       }`}
                     >
                       <span className="block text-xs font-bold text-slate-800">{ROLE_INFO[role].label}</span>
@@ -212,7 +206,6 @@ export function UserManagementView() {
                   );
                 })}
               </div>
-              {editingSelf && <p className="text-[10px] text-amber-600 font-semibold mt-2">Peran akun sendiri tidak bisa diubah.</p>}
             </div>
 
             <button
@@ -283,13 +276,20 @@ export function UserManagementView() {
                         <Unlock className="w-4 h-4" />
                       </button>
                     )}
-                    <button onClick={() => startEdit(u)} className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Ubah">
-                      <Pencil className="w-4 h-4" />
-                    </button>
-                    {!isSelf && (
-                      <button onClick={() => handleDelete(u)} className="p-2 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Hapus">
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                    {isSelf ? (
+                      // Akun sendiri: ganti email/password wajib pakai password saat ini, jadi lewat Profil
+                      <span className="text-[10px] font-semibold text-slate-400 text-right leading-tight max-w-28">
+                        Ubah di Pengaturan → Profil
+                      </span>
+                    ) : (
+                      <>
+                        <button onClick={() => startEdit(u)} className="p-2 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" title="Ubah">
+                          <Pencil className="w-4 h-4" />
+                        </button>
+                        <button onClick={() => handleDelete(u)} className="p-2 rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Hapus">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
                     )}
                   </div>
                 </div>

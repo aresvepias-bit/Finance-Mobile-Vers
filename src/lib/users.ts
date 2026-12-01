@@ -39,3 +39,14 @@ export function canManageUsers(role?: string | null) {
 export function isValidEmail(email: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 }
+
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_RULE = `Minimal ${PASSWORD_MIN_LENGTH} karakter, campuran huruf dan angka.`;
+
+/** Pesan kenapa password terlalu lemah, atau null bila sudah memenuhi aturan. */
+export function passwordProblem(password: string): string | null {
+  if (password.length < PASSWORD_MIN_LENGTH) return `Password minimal ${PASSWORD_MIN_LENGTH} karakter.`;
+  if (password.length > 128) return "Password maksimal 128 karakter.";
+  if (!/[a-zA-Z]/.test(password) || !/\d/.test(password)) return "Password harus berisi huruf dan angka.";
+  return null;
+}

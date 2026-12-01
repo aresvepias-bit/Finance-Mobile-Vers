@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useAppState } from "@/hooks/useAppState";
 import { CategoryManager } from "./config/CategoryManager";
 import { CategorySelect } from "./ui/CategorySelect";
-import { isValidEmail } from "@/lib/users";
+import { isValidEmail, passwordProblem, PASSWORD_RULE } from "@/lib/users";
 import {
   Trash2,
   ShoppingBag,
@@ -40,7 +40,8 @@ export function ConfigView() {
   // Profile Form states
   const [profUsername, setProfUsername] = useState("");
   const [profEmail, setProfEmail] = useState("");
-  const [profPin, setProfPin] = useState("");
+  const [profNewPassword, setProfNewPassword] = useState("");
+  const [profCurrentPassword, setProfCurrentPassword] = useState("");
 
 
   const cleanNumber = (str: string) => {
@@ -102,8 +103,8 @@ export function ConfigView() {
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!profUsername && !profEmail && !profPin) {
-      showAlert("Masukkan email, username, atau PIN baru!", "error");
+    if (!profUsername && !profEmail && !profNewPassword) {
+      showAlert("Masukkan email, username, atau password baru!", "error");
       return;
     }
 
@@ -112,22 +113,30 @@ export function ConfigView() {
       return;
     }
 
-    if (profPin && profPin.length !== 6) {
-      showAlert("PIN harus berupa 6 digit angka!", "error");
+    const problem = profNewPassword ? passwordProblem(profNewPassword) : null;
+    if (problem) {
+      showAlert(problem, "error");
       return;
     }
 
-    const res = await updateProfile(
-      profUsername || undefined,
-      profPin || undefined,
-      profEmail.trim() || undefined
-    );
+    if ((profNewPassword || profEmail) && !profCurrentPassword) {
+      showAlert("Masukkan password saat ini untuk mengganti email atau password.", "error");
+      return;
+    }
+
+    const res = await updateProfile({
+      username: profUsername || undefined,
+      email: profEmail.trim() || undefined,
+      newPassword: profNewPassword || undefined,
+      currentPassword: profCurrentPassword || undefined,
+    });
 
     if (res.status === "success") {
       setProfUsername("");
       setProfEmail("");
-      setProfPin("");
-      showAlert("Email/username/PIN baru berlaku mulai login berikutnya.", "success", "Profil diperbarui");
+      setProfNewPassword("");
+      setProfCurrentPassword("");
+      showAlert("Perubahan berlaku mulai login berikutnya.", "success", "Profil diperbarui");
     } else {
       showAlert(res.message || "Gagal memperbarui profil.", "error");
     }
@@ -352,7 +361,7 @@ export function ConfigView() {
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
                 Profil & Keamanan
               </h3>
-              <p className="text-[10px] text-slate-400 mt-0.5">Ubah email login, username, dan PIN</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">Ubah email login, username, dan password</p>
             </div>
           </div>
 
@@ -384,18 +393,34 @@ export function ConfigView() {
               </div>
               <div>
                 <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                  PIN Baru (6 Digit)
+                  Password Baru
                 </label>
                 <input
                   type="password"
-                  maxLength={6}
-                  value={profPin}
-                  onChange={(e) => setProfPin(e.target.value.replace(/\D/g, ""))}
-                  placeholder="••••••"
+                  autoComplete="new-password"
+                  maxLength={128}
+                  value={profNewPassword}
+                  onChange={(e) => setProfNewPassword(e.target.value)}
+                  placeholder="Kosongkan bila tetap"
+                  className="w-full rounded-xl border border-slate-200 p-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none"
+                />
+              </div>
+              <div className="col-span-2">
+                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  Password Saat Ini <span className="normal-case font-semibold text-slate-300">(wajib untuk ganti email/password)</span>
+                </label>
+                <input
+                  type="password"
+                  autoComplete="current-password"
+                  maxLength={128}
+                  value={profCurrentPassword}
+                  onChange={(e) => setProfCurrentPassword(e.target.value)}
+                  placeholder="Password yang dipakai login sekarang"
                   className="w-full rounded-xl border border-slate-200 p-2 text-xs focus:ring-2 focus:ring-emerald-500 outline-none"
                 />
               </div>
             </div>
+            <p className="text-[10px] text-slate-400 font-semibold">{PASSWORD_RULE}</p>
 
             <button
               type="submit"

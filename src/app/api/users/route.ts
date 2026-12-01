@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import type { User } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
-import { hashPin } from "@/lib/pin";
+import { hashPassword } from "@/lib/password";
 import { createSessionToken, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
-import { canManageUsers, isRole, isValidEmail } from "@/lib/users";
+import { canManageUsers, isRole, isValidEmail, passwordProblem } from "@/lib/users";
 
 // Kelola user: hanya Superadmin. Semua user memakai data keuangan yang sama.
 
@@ -42,10 +42,13 @@ async function findConflict(username: string, email: string, exceptId?: string) 
 }
 
 /** Validasi field yang diisi; field kosong dilewati. */
-function validate(username: string, email: string, pin: string, role: unknown) {
+function validate(username: string, email: string, password: string, role: unknown) {
   if (username && username.includes("@")) return "Username tidak boleh mengandung @ (pakai kolom email).";
   if (email && !isValidEmail(email)) return "Format email tidak valid!";
-  if (pin && !/^\d{6}$/.test(pin)) return "PIN harus 6 digit angka!";
+  if (password) {
+    const problem = passwordProblem(password);
+    if (problem) return problem;
+  }
   if (role !== undefined && role !== "" && !isRole(role)) return "Peran tidak dikenal!";
   return null;
 }
@@ -67,17 +70,17 @@ export async function POST(request: Request) {
     const body = await request.json();
     const username = String(body.username || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
-    const pin = String(body.pin || "");
+    const password = String(body.password || "");
     const role = body.role || "admin";
 
-    if (!username || !email || !pin) return fail("Username, email, dan PIN wajib diisi!", 400);
-    const invalid = validate(username, email, pin, role);
+    if (!username || !email || !password) return fail("Username, email, dan password wajib diisi!", 400);
+    const invalid = validate(username, email, password, role);
     if (invalid) return fail(invalid, 400);
     const conflict = await findConflict(username, email);
     if (conflict) return fail(conflict, 409);
 
     const user = await prisma.user.create({
-      data: { username, email, pin: await hashPin(pin), role },
+      data: { username, email, password: await hashPassword(password), role },
     });
     return NextResponse.json({ status: "success", message: "User berhasil ditambahkan", data: toRecord(user) });
   } catch (error: any) {
@@ -96,13 +99,16 @@ export async function PUT(request: Request) {
 
     const username = String(body.username || "").trim();
     const email = String(body.email || "").trim().toLowerCase();
-    const pin = String(body.pin || ""); // diisi = reset PIN
+    const password = String(body.password || ""); // diisi = reset password
     const role = body.role;
     const isSelf = existing.id === me.id;
 
-    const invalid = validate(username, email, pin, role);
+    const invalid = validate(username, email, password, role);
     if (invalid) return fail(invalid, 400);
-    // Peran sendiri dikunci supaya selalu ada minimal satu Superadmin
+    // Akun sendiri diubah lewat Profil (wajib password saat ini); peran sendiri dikunci supaya selalu ada Superadmin
+    if (isSelf && (password || (email && email !== existing.email))) {
+      return fail("Ganti email/password akun sendiri lewat Pengaturan → Profil & Keamanan.", 400);
+    }
     if (isSelf && role && role !== existing.role) return fail("Tidak bisa mengubah peran akun sendiri.", 400);
     const conflict = await findConflict(username, email, existing.id);
     if (conflict) return fail(conflict, 409);
@@ -113,9 +119,9 @@ export async function PUT(request: Request) {
         ...(username ? { username } : {}),
         ...(email ? { email } : {}),
         ...(role ? { role } : {}),
-        // Reset PIN atau buka kunci: hitungan salah PIN ikut di-nol-kan
-        ...(pin ? { pin: await hashPin(pin) } : {}),
-        ...(pin || body.unlock ? { failedAttempts: 0, lockedUntil: null } : {}),
+        // Reset password atau buka kunci: hitungan salah password ikut di-nol-kan
+        ...(password ? { password: await hashPassword(password) } : {}),
+        ...(password || body.unlock ? { failedAttempts: 0, lockedUntil: null } : {}),
       },
     });
 
