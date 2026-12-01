@@ -35,11 +35,11 @@ export function LoginScreen() {
 
   return (
     <AuthShell
-      title="Smart Wallet"
-      subtitle="Masuk untuk mengelola keuangan pribadi lo."
+      title="Selamat datang lagi."
+      subtitle="Masuk dan lihat gambaran keuangan lo hari ini."
       footer={<p>Lupa password? Minta Superadmin reset di menu Kelola User.</p>}
     >
-      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate aria-busy={submitting}>
         <AuthField label="Email" icon={<Mail className="w-4.5 h-4.5" />}>
           <input
             type="text"
@@ -76,7 +76,7 @@ export function LoginScreen() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full h-12 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 font-bold text-base text-white shadow-lg shadow-emerald-500/25 flex items-center justify-center gap-2 transition active:scale-[0.98] hover:from-emerald-600 hover:to-teal-700 disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full h-14 rounded-xl bg-emerald-200 font-semibold text-base text-emerald-950 flex items-center justify-center gap-3 transition active:scale-[0.98] hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-emerald-300 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {submitting ? (
             <>
@@ -84,7 +84,7 @@ export function LoginScreen() {
             </>
           ) : (
             <>
-              Masuk <ArrowRight className="w-5 h-5" />
+              Masuk ke dashboard <ArrowRight className="w-5 h-5" />
             </>
           )}
         </button>

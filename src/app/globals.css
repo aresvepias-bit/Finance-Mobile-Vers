@@ -281,3 +281,15 @@ body {
     animation: none;
   }
 }
+
+/* Native dialog contains keyboard focus; lock the page behind the mobile drawer. */
+body:has(.mobile-navigation[open]) {
+  overflow: hidden !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-navigation *,
+  .mobile-navigation {
+    scroll-behavior: auto;
+  }
+}

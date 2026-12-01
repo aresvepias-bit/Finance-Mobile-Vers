@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
-import { AlertCircle, Eye, EyeOff, ShieldCheck, Wallet } from "lucide-react";
+import React, { useId, useState } from "react";
+import { AlertCircle, ArrowUpRight, ChartNoAxesCombined, Eye, EyeOff, ShieldCheck, Wallet } from "lucide-react";
 
 // Kerangka layar login & ganti password: penuh layar di HP, kartu di tengah di layar lebar
 
@@ -17,37 +17,36 @@ export function AuthShell({
   children: React.ReactNode;
 }) {
   return (
-    <div className="relative min-h-[100dvh] bg-slate-950 font-sans text-white overflow-hidden flex flex-col">
-      <div className="pointer-events-none absolute -top-32 -left-24 w-80 h-80 sm:w-[28rem] sm:h-[28rem] rounded-full bg-emerald-600/25 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-40 -right-24 w-80 h-80 sm:w-[28rem] sm:h-[28rem] rounded-full bg-teal-600/20 blur-3xl" />
-
-      <main className="relative z-10 flex-1 flex flex-col justify-center w-full max-w-md mx-auto px-5 sm:px-0 pt-[max(3rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))]">
-        <header className="mb-8 sm:text-center animate-fade-in-up">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/30">
-            <Wallet className="w-7 h-7 text-white" />
+    <main className="grid min-h-dvh bg-slate-950 font-sans text-white lg:grid-cols-[1.05fr_1fr]">
+      <section className="relative hidden flex-col justify-between overflow-hidden border-r border-white/10 bg-[#1b2820] p-12 lg:flex xl:p-16">
+        <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -left-48 size-[38rem] rounded-full border-[80px] border-emerald-200/[0.04]" />
+        <div className="relative flex items-center gap-3"><div className="flex size-11 items-center justify-center rounded-2xl bg-emerald-200 text-emerald-950"><Wallet className="size-6" /></div><span className="text-lg font-bold tracking-tight">Smart Wallet<span className="text-emerald-300">.</span></span></div>
+        <div className="relative my-12 max-w-lg">
+          <p className="mb-6 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-200">A little clarity. Every day.</p>
+          <h2 className="text-5xl font-medium leading-[1.12] tracking-tight xl:text-6xl">Keuangan rapi.<br /><span className="text-emerald-200">Pikiran tenang.</span></h2>
+          <p className="mt-6 max-w-sm text-base leading-relaxed text-white/60">Dari pengeluaran harian sampai rencana masa depan. Semua punya tempat, dalam satu dashboard.</p>
+          <div className="mt-10 rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+            <div className="flex items-center gap-3"><ChartNoAxesCombined className="size-5 text-emerald-200" /><span className="flex-1 text-sm font-medium">Langkah kecil, arah yang jelas</span><ArrowUpRight className="size-5 text-white/40" /></div>
+            <div aria-hidden="true" className="mt-6 flex h-24 items-end gap-3">{[28, 42, 34, 58, 48, 72, 64, 90, 100].map((height, index) => <div key={index} style={{ height: `${height}%` }} className={`flex-1 rounded-t-md ${index > 5 ? "bg-emerald-200" : "bg-emerald-200/20"}`} />)}</div>
+            <p className="mt-4 text-xs text-white/50">Catat. Alokasikan. Pantau.</p>
           </div>
-          <h1 className="mt-5 text-[28px] sm:text-2xl leading-tight font-black tracking-tight">{title}</h1>
-          <p className="mt-2 text-sm text-slate-400 leading-relaxed">{subtitle}</p>
-        </header>
-
-        <section className="sm:bg-slate-900/60 sm:backdrop-blur-xl sm:border sm:border-slate-800 sm:rounded-3xl sm:p-8 sm:shadow-2xl animate-fade-in-up">
+        </div>
+        <p className="relative text-xs text-white/40">Your money, in focus.</p>
+      </section>
+      <section className="flex min-w-0 flex-col justify-center px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-12 lg:px-14">
+        <div className="mx-auto w-full max-w-sm">
+          <div className="mb-12 flex items-center gap-3 lg:hidden"><div className="flex size-10 items-center justify-center rounded-2xl bg-emerald-200 text-emerald-950"><Wallet className="size-5" /></div><span className="font-bold">Smart Wallet<span className="text-emerald-300">.</span></span></div>
+          <header className="mb-8 animate-fade-in-up"><p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Ruang keuangan pribadi lo</p><h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1><p className="mt-3 text-sm leading-relaxed text-slate-400">{subtitle}</p></header>
           {children}
-        </section>
-
-        <footer className="mt-8 space-y-2 text-center text-[11px] font-semibold text-slate-500">
-          {footer}
-          <p className="flex items-center justify-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-emerald-500/80" />
-            Password disimpan terenkripsi · sesi aman 30 hari
-          </p>
-        </footer>
-      </main>
-    </div>
+          <footer className="mt-8 space-y-5 text-center text-xs leading-relaxed text-slate-400">{footer}<p className="flex items-center justify-center gap-2 border-t border-white/10 pt-6"><ShieldCheck className="size-4 shrink-0 text-emerald-300" />Satu tempat untuk keuangan pribadi lo.</p></footer>
+        </div>
+      </section>
+    </main>
   );
 }
 
 export const authInputCls =
-  "w-full h-12 rounded-2xl bg-slate-900/80 sm:bg-slate-950/80 border border-slate-800 pl-11 pr-4 text-base text-white placeholder:text-slate-600 outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30";
+  "w-full h-14 rounded-xl bg-white/[0.04] border border-white/15 pl-11 pr-4 text-base text-white placeholder:text-slate-500 outline-none transition hover:border-white/25 focus:border-emerald-300 focus:ring-4 focus:ring-emerald-300/10";
 
 export function AuthField({
   label,
@@ -58,14 +57,15 @@ export function AuthField({
   label: string;
   icon: React.ReactNode;
   hint?: React.ReactNode;
-  children: React.ReactNode;
+  children: React.ReactElement<{ id?: string }>;
 }) {
+  const id = useId();
   return (
     <div>
-      <label className="block text-xs font-bold text-slate-300 mb-2">{label}</label>
+      <label htmlFor={id} className="block text-xs font-medium text-slate-300 mb-2">{label}</label>
       <div className="relative">
         <span className="pointer-events-none absolute inset-y-0 left-0 pl-4 flex items-center text-slate-500">{icon}</span>
-        {children}
+        {React.cloneElement(children, { id })}
       </div>
       {hint}
     </div>
@@ -74,12 +74,14 @@ export function AuthField({
 
 /** Input password dengan tombol tampil/sembunyi dan peringatan Caps Lock. */
 export function PasswordInput({
+  id,
   value,
   onChange,
   autoComplete,
   placeholder = "Masukkan password",
   autoFocus,
 }: {
+  id?: string;
   value: string;
   onChange: (value: string) => void;
   autoComplete: "current-password" | "new-password";
@@ -92,6 +94,7 @@ export function PasswordInput({
   return (
     <>
       <input
+        id={id}
         type={visible ? "text" : "password"}
         required
         autoFocus={autoFocus}
@@ -110,7 +113,8 @@ export function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        className="absolute inset-y-0 right-0 w-12 flex items-center justify-center text-slate-500 hover:text-slate-300 rounded-r-2xl"
+        className="absolute inset-y-0 right-0 w-12 flex items-center justify-center text-slate-400 hover:text-white rounded-r-xl focus-visible:outline-2 focus-visible:outline-emerald-300"
+        aria-pressed={visible}
         aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
       >
         {visible ? <EyeOff className="w-4.5 h-4.5" /> : <Eye className="w-4.5 h-4.5" />}

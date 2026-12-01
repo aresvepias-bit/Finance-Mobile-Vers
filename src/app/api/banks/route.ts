@@ -129,6 +129,36 @@ export async function DELETE(request: Request) {
       );
     }
 
+    // Langganan, cicilan & transaksi e-commerce tidak ikut terhapus (tanpa cascade),
+    // jadi beri tahu apa yang masih memakai rekening ini daripada error database mentah
+    const bank = await prisma.bank.findUnique({
+      where: { id },
+      select: {
+        name: true,
+        subscriptions: { select: { name: true } },
+        installments: { select: { name: true } },
+        _count: { select: { ecommerceTxns: true } },
+      },
+    });
+    if (!bank) {
+      return NextResponse.json({ status: "error", message: "Rekening tidak ditemukan!" }, { status: 404 });
+    }
+
+    const usedBy = [
+      bank.subscriptions.length && `langganan (${bank.subscriptions.map((s) => s.name).join(", ")})`,
+      bank.installments.length && `cicilan (${bank.installments.map((i) => i.name).join(", ")})`,
+      bank._count.ecommerceTxns && `${bank._count.ecommerceTxns} transaksi e-commerce`,
+    ].filter(Boolean);
+    if (usedBy.length) {
+      return NextResponse.json(
+        {
+          status: "error",
+          message: `${bank.name} masih dipakai oleh ${usedBy.join(", ")}. Pindahkan ke rekening lain atau hapus dulu, lalu coba lagi.`,
+        },
+        { status: 409 }
+      );
+    }
+
     await prisma.bank.delete({
       where: { id },
     });

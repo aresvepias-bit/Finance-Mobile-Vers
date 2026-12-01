@@ -12,22 +12,15 @@ import {
   Package,
   PiggyBank,
   Settings,
-  LogOut,
-  RefreshCw,
   Landmark,
   Split,
   Eye,
-  EyeOff,
-  User as UserIcon,
-  Menu,
-  X,
-  TrendingUp,
-  ChevronLeft,
-  ChevronRight,
   FileText,
   Users,
 } from "lucide-react";
-import { canManageUsers, canWrite, roleLabel } from "@/lib/users";
+import { canManageUsers, canWrite } from "@/lib/users";
+
+import { AppNavigation } from "@/components/AppNavigation";
 
 // Import Views
 import { DashboardView } from "@/components/DashboardView";
@@ -51,17 +44,11 @@ export default function Page() {
   const {
     user,
     loading,
-    syncing,
     error,
-    logout,
     refreshData,
-    hideNumbers,
-    toggleHideNumbers,
   } = useAppState();
 
   const [activeTab, setActiveTab] = useState("dashboard");
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   const isSuperadmin = canManageUsers(user?.role);
   const readOnly = !!user && !canWrite(user.role);
@@ -140,202 +127,10 @@ export default function Page() {
 
   return (
     <div className="flex min-h-screen bg-slate-50/50 font-sans text-slate-800">
-      {/* SIDEBAR — Desktop */}
-      <aside className={`hidden lg:flex flex-col bg-slate-900 border-r border-slate-800 text-slate-400 shrink-0 select-none transition-all duration-300 ease-in-out ${isSidebarCollapsed ? "w-20" : "w-72"}`}>
-        {/* Brand */}
-        <div className={`p-4 border-b border-slate-800 flex items-center justify-between ${isSidebarCollapsed ? "flex-col gap-4 py-6" : ""}`}>
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl shadow-md shadow-emerald-500/20 text-white animate-float">
-              <Wallet className="w-5 h-5" />
-            </div>
-            {!isSidebarCollapsed && (
-              <div className="animate-scale-in">
-                <h2 className="text-base font-black text-white tracking-tight">Smart Wallet</h2>
-              </div>
-            )}
-          </div>
-
-          <div className={`flex items-center gap-1.5 ${isSidebarCollapsed ? "flex-col" : ""}`}>
-            {/* Sync indicator */}
-            <button
-              onClick={() => refreshData()}
-              disabled={syncing}
-              className={`p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 hover:bg-slate-800 text-slate-500 hover:text-white transition-all ${
-                syncing ? "animate-spin text-emerald-400" : ""
-              }`}
-              title="Sinkronisasi Data"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Sembunyikan / tampilkan nominal */}
-            <button
-              onClick={toggleHideNumbers}
-              className={`p-1.5 rounded-lg border transition-all ${
-                hideNumbers
-                  ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-                  : "border-slate-800 hover:border-slate-700 hover:bg-slate-800 text-slate-500 hover:text-white"
-              }`}
-              title={hideNumbers ? "Tampilkan nominal" : "Sembunyikan nominal"}
-              aria-pressed={hideNumbers}
-            >
-              {hideNumbers ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            </button>
-
-            {/* Collapse toggle button */}
-            <button
-              onClick={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-              className="p-1.5 rounded-lg border border-slate-800 hover:border-slate-700 hover:bg-slate-800 text-slate-500 hover:text-white transition-all"
-              title={isSidebarCollapsed ? "Expand Sidebar" : "Collapse Sidebar"}
-            >
-              {isSidebarCollapsed ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-            </button>
-          </div>
-        </div>
-
-        {/* Navigation list */}
-        <nav className="flex-1 px-3 py-6 space-y-1.5 overflow-y-auto custom-scrollbar">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center rounded-xl text-xs font-bold transition-all duration-200 group relative ${
-                  isSidebarCollapsed ? "justify-center p-3" : "gap-3.5 px-4 py-3"
-                } ${
-                  isActive
-                    ? "bg-emerald-600 text-white shadow-lg shadow-emerald-600/20"
-                    : "hover:bg-slate-800 hover:text-white hover:scale-[1.02] active:scale-[0.98]"
-                }`}
-                title={isSidebarCollapsed ? tab.label : undefined}
-              >
-                <Icon className={`w-4 h-4 shrink-0 transition-transform duration-200 group-hover:scale-110 ${isActive ? "text-white" : "text-slate-400 group-hover:text-white"}`} />
-                {!isSidebarCollapsed && <span className="animate-scale-in">{tab.label}</span>}
-              </button>
-            );
-          })}
-        </nav>
-
-        {/* User profile & Logout */}
-        <div className="p-4 border-t border-slate-800 bg-slate-950/20">
-          <div className={`flex items-center justify-between ${isSidebarCollapsed ? "flex-col gap-4" : "px-2"}`}>
-            <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <UserIcon className="w-3.5 h-3.5" />
-              </div>
-              {!isSidebarCollapsed && (
-                <div className="text-left leading-none animate-scale-in">
-                  <p className="text-xs font-bold text-white truncate max-w-[120px]">
-                    {user.username}
-                  </p>
-                  <span className="text-[8px] uppercase tracking-wider text-slate-500 font-bold">
-                    {roleLabel(user.role)}
-                  </span>
-                </div>
-              )}
-            </div>
-
-            <button
-              onClick={() => logout()}
-              className="p-1.5 rounded-lg border border-slate-800 hover:border-rose-800/40 hover:bg-rose-500/10 text-slate-500 hover:text-rose-400 transition-all hover:scale-105 active:scale-95"
-              title="Keluar"
-            >
-              <LogOut className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      {/* MOBILE HEADER & MOBILE MENU */}
-      <div className="lg:hidden fixed top-0 inset-x-0 h-16 bg-slate-900 border-b border-slate-800 text-white z-50 flex items-center justify-between px-4">
-        <div className="flex items-center gap-2.5">
-          <div className="p-2 bg-gradient-to-br from-emerald-500 to-teal-600 rounded-lg text-white">
-            <Wallet className="w-4 h-4" />
-          </div>
-          <span className="text-sm font-black tracking-tight">Smart Wallet</span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => refreshData()}
-            disabled={syncing}
-            className={`p-2 rounded-lg border border-slate-800 bg-slate-950/40 ${
-              syncing ? "text-emerald-400" : "text-slate-400"
-            }`}
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
-          </button>
-          <button
-            onClick={toggleHideNumbers}
-            className={`p-2 rounded-lg border ${
-              hideNumbers
-                ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-                : "border-slate-800 bg-slate-950/40 text-slate-400 hover:text-white"
-            }`}
-            title={hideNumbers ? "Tampilkan nominal" : "Sembunyikan nominal"}
-            aria-pressed={hideNumbers}
-          >
-            {hideNumbers ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-          </button>
-          <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="p-2 rounded-lg border border-slate-800 bg-slate-950/40 text-slate-400 hover:text-white"
-          >
-            {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Drawer Navigation */}
-      {isMobileMenuOpen && (
-        <div className="lg:hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-45 pt-16 flex flex-col justify-between">
-          <div className="flex-1 px-4 py-6 overflow-y-auto space-y-1 bg-slate-900 text-slate-400">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    setIsMobileMenuOpen(false);
-                  }}
-                  className={`w-full flex items-center gap-3.5 px-4 py-3 rounded-xl text-xs font-bold transition-all ${
-                    isActive ? "bg-emerald-600 text-white shadow-md" : "hover:bg-slate-800"
-                  }`}
-                >
-                  <Icon className="w-4 h-4 shrink-0" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="bg-slate-950 p-4 border-t border-slate-800 flex items-center justify-between text-slate-400">
-            <div className="flex items-center gap-2">
-              <UserIcon className="w-4 h-4 text-emerald-400" />
-              <div className="text-left">
-                <p className="text-xs font-bold text-white leading-tight">{user.username}</p>
-                <span className="text-[8px] uppercase tracking-wider text-slate-500">{roleLabel(user.role)}</span>
-              </div>
-            </div>
-            <button
-              onClick={() => {
-                logout();
-                setIsMobileMenuOpen(false);
-              }}
-              className="flex items-center gap-2 text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/20 px-3 py-1.5 rounded-lg"
-            >
-              <LogOut className="w-3.5 h-3.5" /> Keluar
-            </button>
-          </div>
-        </div>
-      )}
+      <AppNavigation tabs={tabs} activeTab={activeTab} onSelect={setActiveTab} />
 
       {/* MAIN CONTENT AREA */}
-      <main className="flex-1 flex flex-col min-h-screen pt-16 lg:pt-0 overflow-x-hidden">
+      <main className="min-w-0 flex-1 flex flex-col min-h-dvh pt-[calc(4rem+env(safe-area-inset-top))] lg:pt-0 overflow-x-hidden">
         {/* Custom Confirmation & Alert Dialog Overlay */}
         <CustomConfirmAlert />
 
