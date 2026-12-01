@@ -29,7 +29,11 @@ export function TransactionForm() {
     showConfirm,
     showAlert,
     formatRp,
+    settings,
   } = useAppState();
+
+  // Rekening default (diatur di menu Rekening Bank) dipakai bila belum memilih rekening lain
+  const defaultBankId = banks.some((b) => b.id === settings.defaultBankId) ? settings.defaultBankId! : "";
 
   const [activeSubTab, setActiveSubTab] = useState<"expense" | "income" | "transfer">("expense");
 
@@ -50,7 +54,8 @@ export function TransactionForm() {
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [description, setDescription] = useState("");
-  const [bankId, setBankId] = useState("");
+  const [pickedBankId, setBankId] = useState("");
+  const bankId = pickedBankId || defaultBankId;
   const [categorySelect, setCategorySelect] = useState("");
   const [discount, setDiscount] = useState("");
   const [reimbursable, setReimbursable] = useState(false);
@@ -58,7 +63,8 @@ export function TransactionForm() {
 
   // States fast log templates
   const [quickQty, setQuickQty] = useState<Record<string, number>>({});
-  const [quickBankId, setQuickBankId] = useState("");
+  const [pickedQuickBankId, setQuickBankId] = useState("");
+  const quickBankId = pickedQuickBankId || defaultBankId;
   const [quickDate, setQuickDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [quickReimbursable, setQuickReimbursable] = useState(false);
 
@@ -415,6 +421,7 @@ export function TransactionForm() {
                   {banks.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
+                      {b.id === defaultBankId ? " (default)" : ""}
                     </option>
                   ))}
                 </select>
@@ -436,6 +443,7 @@ export function TransactionForm() {
                     {banks.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.name}
+                        {b.id === defaultBankId ? " (default)" : ""}
                       </option>
                     ))}
                   </select>
@@ -496,6 +504,7 @@ export function TransactionForm() {
                     {banks.map((b) => (
                       <option key={b.id} value={b.id}>
                         {b.name}
+                        {b.id === defaultBankId ? " (default)" : ""}
                       </option>
                     ))}
                   </select>

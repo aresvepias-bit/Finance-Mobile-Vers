@@ -29,7 +29,19 @@ const EMONEY_BRANDS = ["Flazz BCA", "E-Money Mandiri", "Brizzi BRI", "TapCash BN
 
 
 export function BanksView() {
-  const { banks, addBank, updateBank, deleteBank, formatRp, showAlert, showConfirm, wallets, user } = useAppState();
+  const { banks, addBank, updateBank, deleteBank, formatRp, showAlert, showConfirm, wallets, user, settings, saveSetting } = useAppState();
+  const defaultBankId = settings.defaultBankId;
+
+  // Rekening default: otomatis terpilih di Catat Transaksi & Catat Cepat. Klik lagi untuk membatalkan.
+  const toggleDefaultBank = async (bank: { id: string; name: string }) => {
+    const isDefault = defaultBankId === bank.id;
+    const res = await saveSetting("defaultBankId", isDefault ? null : bank.id);
+    if (res.status === "success") {
+      showAlert(isDefault ? `${bank.name} bukan rekening default lagi.` : `${bank.name} otomatis terpilih di Catat Transaksi.`, "success");
+    } else {
+      showAlert(res.message || "Gagal menyimpan rekening default.", "error");
+    }
+  };
 
   const editable = canWrite(user?.role);
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -391,7 +403,7 @@ export function BanksView() {
 
       {groupedBanks.length === 0 ? <div className="rounded-2xl border border-dashed border-slate-200 py-14 text-center"><Wallet className="mx-auto mb-4 size-7 text-slate-400" /><p className="font-medium text-slate-700">Belum ada rekening{activeFilter !== "all" ? " dengan tipe ini" : ""}.</p><p className="mt-2 text-sm text-slate-500">{editable ? "Tambah rekening untuk mulai mencatat saldo." : "Rekening akan muncul di sini setelah ditambahkan."}</p></div> : groupedBanks.map(group => <section key={group.id}>
         <div className="mb-3 flex items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-sm font-medium text-slate-600"><group.icon className="size-4" />{group.label}<span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs text-slate-500">{group.items.length}</span></h2><span className="text-xs text-slate-500 tabular-nums">{formatRp(group.subtotal)}</span></div>
-        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{group.items.map(bank => <AccountCard key={bank.id} bank={bank} typeLabel={bank.wallet_name || "Pribadi"} renderAmount={formatRp} onEdit={() => handleEditClick(bank)} onDelete={() => handleDeleteClick(bank.id)} editable={editable} />)}</div>
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{group.items.map(bank => <AccountCard key={bank.id} bank={bank} typeLabel={bank.wallet_name || "Pribadi"} renderAmount={formatRp} onEdit={() => handleEditClick(bank)} onDelete={() => handleDeleteClick(bank.id)} editable={editable} isDefault={defaultBankId === bank.id} onToggleDefault={editable ? () => toggleDefaultBank(bank) : undefined} />)}</div>
       </section>)}
 
       {/* Edit Modal */}

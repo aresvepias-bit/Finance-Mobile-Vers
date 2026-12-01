@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 // Hanya key yang dikenal yang boleh disimpan
-const ALLOWED_KEYS = ["incomePlan"] as const;
+const ALLOWED_KEYS = ["incomePlan", "defaultBankId"] as const;
 
 function errorJson(message: string, status = 400) {
   return NextResponse.json({ status: "error", message }, { status });
@@ -32,6 +32,18 @@ export async function PUT(request: Request) {
   try {
     const { key, value } = await request.json();
     if (!ALLOWED_KEYS.includes(key)) return errorJson("Pengaturan tidak dikenal!");
+
+    // Rekening default di Catat Transaksi: kosong = hapus pengaturan
+    if (key === "defaultBankId") {
+      if (value === null || value === "") {
+        await prisma.appSetting.deleteMany({ where: { key } });
+        return NextResponse.json({ status: "success", message: "Rekening default dihapus", data: null });
+      }
+      const bank = typeof value === "string" ? await prisma.bank.findUnique({ where: { id: value } }) : null;
+      if (!bank) return errorJson("Rekening tidak ditemukan!", 404);
+      await prisma.appSetting.upsert({ where: { key }, update: { value }, create: { key, value } });
+      return NextResponse.json({ status: "success", message: `${bank.name} jadi rekening default`, data: value });
+    }
 
     const clean = validateIncomePlan(value);
     if (typeof clean === "string") return errorJson(clean);
