@@ -26,6 +26,17 @@ export const TRANSFER_OUT = "Transfer Keluar";
 export const TRANSFER_IN = "Transfer Masuk";
 export const SYSTEM_CATEGORY_NAMES = [TRANSFER_OUT, TRANSFER_IN];
 
+// Kategori pemasukan untuk reimburse/subsidi kantor (transport, makan, dll).
+// Uangnya tetap masuk rekening & arus kas, tapi dipisah dari Pemasukan (gaji/bonus)
+// supaya penghasilan dan rasio menabung tidak terlihat lebih besar.
+// Dikenali dari nama kategori utama; subkategori (Transport, Makan) boleh bebas.
+export const REIMBURSE = "Reimburse Kantor";
+
+export function isReimburseTransaction(t: { type?: string; categoryName?: string | null; category?: string | null }) {
+  if (t.type !== "income") return false;
+  return (t.categoryName || t.category || "").trim().toLowerCase() === REIMBURSE.toLowerCase();
+}
+
 export function isSystemCategory(cat: Pick<CategoryRecord, "name" | "parentId">) {
   return !cat.parentId && SYSTEM_CATEGORY_NAMES.includes(cat.name);
 }

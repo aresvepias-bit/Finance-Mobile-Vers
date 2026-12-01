@@ -63,8 +63,16 @@ export function AppNavigation({ tabs, activeTab, onSelect }: { tabs: Tab[]; acti
 
   const utilities = (compact: boolean) => <div className={`flex gap-1 border-t border-white/10 px-3 py-2 ${compact ? "flex-col items-center" : "items-center"}`}>
     <button className={iconButton} title="Sinkronisasi data" aria-label="Sinkronisasi data" disabled={syncing} onClick={() => refreshData()}><RefreshCw className={`size-[18px] ${syncing ? "animate-spin" : ""}`} /></button>
-    <button className={iconButton} title={hideNumbers ? "Tampilkan nominal" : "Sembunyikan nominal"} aria-label={hideNumbers ? "Tampilkan nominal" : "Sembunyikan nominal"} aria-pressed={hideNumbers} onClick={toggleHideNumbers}>{hideNumbers ? <EyeOff className="size-[18px] text-emerald-300" /> : <Eye className="size-[18px]" />}</button>
     {!compact && <span role="status" className="ml-auto text-[11px] text-slate-400">{syncing ? "Memuat..." : "Kontrol data"}</span>}
+  </div>;
+
+  // Sembunyikan nominal: di bagian atas sidebar supaya mudah dijangkau
+  const privacyToggle = (compact: boolean) => <div className="px-3 pb-1">
+    <button type="button" title={hideNumbers ? "Tampilkan nominal" : "Sembunyikan nominal"} aria-label={hideNumbers ? "Tampilkan nominal" : "Sembunyikan nominal"} aria-pressed={hideNumbers} onClick={toggleHideNumbers}
+      className={`flex min-h-11 w-full items-center gap-3 rounded-xl border px-3 text-[13px] font-medium transition focus-visible:outline-2 focus-visible:outline-emerald-300 ${compact ? "justify-center" : ""} ${hideNumbers ? "border-emerald-300/30 bg-emerald-300/10 text-emerald-200" : "border-white/10 bg-white/[0.04] text-slate-300 hover:bg-white/[0.08] hover:text-white"}`}>
+      {hideNumbers ? <EyeOff className="size-[18px] shrink-0" /> : <Eye className="size-[18px] shrink-0" />}
+      {!compact && <span className="flex-1 text-left">{hideNumbers ? "Nominal disembunyikan" : "Sembunyikan nominal"}</span>}
+    </button>
   </div>;
 
   const profile = (compact: boolean, mobile = false) => <div className={`flex gap-3 border-t border-white/10 p-3 ${compact ? "flex-col items-center" : "items-center"}`}>
@@ -80,7 +88,7 @@ export function AppNavigation({ tabs, activeTab, onSelect }: { tabs: Tab[]; acti
         {!collapsed && <div className="flex-1"><p className="text-[15px] font-bold tracking-tight">Smart Wallet<span className="text-emerald-300">.</span></p><p className="mt-0.5 text-[10px] text-slate-400">Your money, in focus.</p></div>}
         <button className={`${iconButton} !size-8`} title={collapsed ? "Perluas menu" : "Ringkas menu"} aria-label={collapsed ? "Perluas menu" : "Ringkas menu"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}</button>
       </div>
-      {navigation(collapsed)}{utilities(collapsed)}{profile(collapsed)}
+      {privacyToggle(collapsed)}{navigation(collapsed)}{utilities(collapsed)}{profile(collapsed)}
     </aside>
     <header className="fixed inset-x-0 top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-slate-200 bg-white/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
       <button ref={menuButton} aria-label="Buka menu navigasi" aria-haspopup="dialog" onClick={() => { dialog.current?.showModal(); }} className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 focus-visible:outline-emerald-600"><Menu className="size-5" /></button>
@@ -102,7 +110,7 @@ export function AppNavigation({ tabs, activeTab, onSelect }: { tabs: Tab[]; acti
     }} aria-labelledby="mobile-menu-title" onCancel={closeMenu} onClick={event => { if (event.target === event.currentTarget) closeMenu(); }} className="mobile-navigation fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-[min(21rem,calc(100%-2rem))] max-w-none border-0 bg-transparent p-0 text-white backdrop:bg-slate-950/60 backdrop:backdrop-blur-sm">
       <div className="flex h-full flex-col bg-slate-900 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
         <div className="flex items-center gap-3 border-b border-white/10 p-4"><div className="flex size-10 items-center justify-center rounded-2xl bg-emerald-200 text-emerald-950"><Wallet className="size-5" /></div><h2 id="mobile-menu-title" className="flex-1 font-bold">Smart Wallet<span className="text-emerald-300">.</span></h2><button autoFocus aria-label="Tutup menu" className={iconButton} onClick={closeMenu}><X className="size-5" /></button></div>
-        {navigation(false, true)}{utilities(false)}{profile(false, true)}
+        <div className="pt-3">{privacyToggle(false)}</div>{navigation(false, true)}{utilities(false)}{profile(false, true)}
       </div>
     </dialog>
   </>;

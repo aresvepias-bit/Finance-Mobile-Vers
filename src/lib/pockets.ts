@@ -1,5 +1,5 @@
 // Pos alokasi (amplop virtual). Uang tetap di rekening; pos hanya pembagian.
-import { SYSTEM_CATEGORY_NAMES } from "./categories";
+import { SYSTEM_CATEGORY_NAMES, isReimburseTransaction } from "./categories";
 
 export interface PocketEntryRecord {
   id: string;
@@ -28,19 +28,24 @@ interface TransactionLike {
   category?: string;
 }
 
-/** Sisa bulan = pemasukan − pengeluaran (transfer antar rekening tidak dihitung). */
+/**
+ * Sisa bulan = pemasukan + reimburse kantor − pengeluaran (transfer antar rekening tidak dihitung).
+ * `income` hanya penghasilan (gaji, bonus, dll); reimburse dipisah tapi tetap ikut sisa bulan.
+ */
 export function monthSurplus(transactions: TransactionLike[], month: string) {
   let income = 0;
+  let reimburse = 0;
   let expense = 0;
   for (const t of transactions) {
     if (t.date?.slice(0, 7) !== month) continue;
     const cat = t.categoryName || t.category || "";
     if (SYSTEM_CATEGORY_NAMES.includes(cat)) continue;
     const amt = Number(t.amount) || 0;
-    if (t.type === "income") income += amt;
+    if (isReimburseTransaction(t)) reimburse += amt;
+    else if (t.type === "income") income += amt;
     else if (t.type === "expense") expense += amt;
   }
-  return { income, expense, surplus: income - expense };
+  return { income, reimburse, expense, surplus: income + reimburse - expense };
 }
 
 /** Total yang sudah dialokasikan dari sisa bulan tertentu. */

@@ -151,6 +151,7 @@ export const apiService = {
     categoryId?: string;
     discount?: number;
     transferToBankId?: string;
+    reimbursable?: boolean;
   }): Promise<ApiResult> {
     const res = await fetch("/api/transactions", {
       method: "POST",
@@ -169,6 +170,7 @@ export const apiService = {
     bankId: string;
     categoryId: string;
     discount?: number;
+    reimbursable?: boolean;
   }): Promise<ApiResult> {
     const res = await fetch("/api/transactions", {
       method: "PUT",

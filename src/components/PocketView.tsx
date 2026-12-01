@@ -44,7 +44,7 @@ export function PocketView() {
   };
   const fmtInput = (n: number) => (n ? new Intl.NumberFormat("id-ID").format(n) : "");
 
-  const { income, expense, surplus } = useMemo(() => monthSurplus(transactions, month), [transactions, month]);
+  const { income, reimburse, expense, surplus } = useMemo(() => monthSurplus(transactions, month), [transactions, month]);
   const allocated = useMemo(() => allocatedForMonth(pockets, month), [pockets, month]);
   const unallocated = Math.max(0, surplus - allocated);
   const totalPercent = pockets.reduce((s, p) => s + p.percent, 0);
@@ -293,6 +293,9 @@ export function PocketView() {
               <div key={label} className="rounded-xl bg-white/[0.06] border border-white/10 p-3 min-w-0">
                 <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
                 <p className={`text-sm font-black mt-1 truncate tabular-nums ${label === "Sisa Bulan Ini" && surplus < 0 ? "text-rose-400" : ""}`}>{value}</p>
+                {label === "Pemasukan" && reimburse > 0 && (
+                  <p className="text-[10px] font-bold text-emerald-300 mt-0.5 truncate">+ reimburse {formatRp(reimburse)}</p>
+                )}
               </div>
             ))}
           </div>

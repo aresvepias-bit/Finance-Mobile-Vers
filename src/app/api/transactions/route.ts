@@ -55,6 +55,7 @@ export async function GET(request: Request) {
       bankId: t.bankId,
       bankName: t.bank.name,
       discount: Number(t.discount),
+      reimbursable: t.reimbursable,
     }));
 
     return NextResponse.json({ status: "success", data: formatted });
@@ -69,7 +70,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { type, amount, date, description, bankId, categoryId, discount, transferToBankId } = body;
+    const { type, amount, date, description, bankId, categoryId, discount, transferToBankId, reimbursable } = body;
 
     if (!type || !amount || !date || !bankId) {
       return NextResponse.json(
@@ -154,6 +155,8 @@ export async function POST(request: Request) {
         description: description || "",
         bankId,
         discount: discountVal,
+        // Hanya pengeluaran yang bisa ditandai ditanggung reimburse kantor
+        reimbursable: type === "expense" && reimbursable === true,
       },
     });
 
@@ -175,7 +178,7 @@ export async function POST(request: Request) {
 export async function PUT(request: Request) {
   try {
     const body = await request.json();
-    const { id, type, amount, date, description, bankId, categoryId, discount } = body;
+    const { id, type, amount, date, description, bankId, categoryId, discount, reimbursable } = body;
 
     if (!id || !type || !amount || !date || !bankId) {
       return NextResponse.json(
@@ -215,6 +218,8 @@ export async function PUT(request: Request) {
         description: description || "",
         bankId,
         discount: discountVal,
+        // Field tidak dikirim = pertahankan nilai lama
+        reimbursable: type === "expense" && (typeof reimbursable === "boolean" ? reimbursable : existing.reimbursable),
       },
     });
 

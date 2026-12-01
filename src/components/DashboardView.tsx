@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useMemo, useEffect, useRef } from "react";
+import React, { useState, useMemo } from "react";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { useAppState, useWalletScope } from "@/hooks/useAppState";
 import { WalletSwitcher } from "./ui/WalletSwitcher";
 import { computeBudgetUsage, formatMonthLabel, getBudgetStatus, BUDGET_STATUS_LABEL } from "@/lib/budgets";
@@ -8,84 +9,87 @@ import { daysUntil, formatDueLabel, getNextDueDate } from "@/lib/bills";
 import { computeInstallment, summarizeInstallments } from "@/lib/installments";
 import { allocatedForMonth, monthSurplus } from "@/lib/pockets";
 import { CategoryIcon, getCategoryColor } from "./ui/categoryVisuals";
+import { isReimburseTransaction } from "@/lib/categories";
 import {
-  Wallet,
-  TrendingUp,
-  TrendingDown,
-  Percent,
-  AlertCircle,
-  HelpCircle,
-  Clock,
-  ArrowRight,
-  ChevronRight,
-  ShieldCheck,
-  Zap,
-  Plus,
-  Minus,
-  DollarSign,
-  CreditCard,
-  Coins,
-  FileText,
-  ShoppingBag,
+  accents,
+  Bar,
+  clampPct,
+  CountUp,
+  DetailButton,
+  Donut,
+  Empty,
+  focus,
+  Help,
+  inView,
+  MetricCard,
+  palette,
+  panel,
+  Ping,
+  Ring,
+  rise,
+  SectionTitle,
+  slideIn,
+  stagger,
+  StatList,
+  StatRow,
+  type Tone,
+} from "./dashboard/motionKit";
+import {
+  AlertTriangle,
+  ArrowDown,
+  Briefcase,
   Calendar,
+  CheckCircle2,
+  CreditCard,
+  HeartPulse,
+  Info,
+  Landmark,
+  PieChart,
+  PiggyBank,
+  RefreshCw,
+  Sparkles,
+  TrendingDown,
+  TrendingUp,
+  Wallet,
+  Zap,
 } from "lucide-react";
 
-// Lightweight, high-performance, fluid React Count-Up Component
-function AnimatedNumber({ value, formatter }: { value: number; formatter: (val: number) => string }) {
-  const [displayValue, setDisplayValue] = useState(0);
-  const startValueRef = useRef(0);
-  const startTimeRef = useRef<number | null>(null);
-  const duration = 1000; // 1s animation duration
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Ags", "Sep", "Okt", "Nov", "Des"];
 
-  useEffect(() => {
-    startValueRef.current = displayValue;
-    startTimeRef.current = null;
-    let animationFrameId: number;
-
-    const animate = (timestamp: number) => {
-      if (!startTimeRef.current) startTimeRef.current = timestamp;
-      const progress = Math.min((timestamp - startTimeRef.current) / duration, 1);
-      
-      // Easing: easeOutCubic
-      const easeProgress = 1 - Math.pow(1 - progress, 3);
-      
-      const currentVal = startValueRef.current + (value - startValueRef.current) * easeProgress;
-      setDisplayValue(currentVal);
-
-      if (progress < 1) {
-        animationFrameId = requestAnimationFrame(animate);
-      } else {
-        setDisplayValue(value);
-      }
-    };
-
-    animationFrameId = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [value]);
-
-  return <>{formatter(displayValue)}</>;
-}
+const darkSelect =
+  "h-10 cursor-pointer rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white outline-none transition hover:bg-white/15 focus-visible:border-emerald-300 [&>option]:text-slate-900";
 
 export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => void }) {
-  const { categories, budgets, pockets, formatRp, walletFilter } = useAppState();
+  const { categories, budgets, pockets, formatRp, walletFilter, hideNumbers, syncing, refreshData } = useAppState();
   // Data mengikuti dompet yang dipilih (Semua / Pribadi / Kontrakan / ...)
   const { banks, transactions, deposits, cryptos, ecommerce, subscriptions, installments } = useWalletScope();
 
-  const [selectedMonth, setSelectedMonth] = useState(() => {
-    const d = new Date();
-    return String(d.getMonth() + 1).padStart(2, "0");
-  });
-  const [selectedYear, setSelectedYear] = useState(() => {
-    return String(new Date().getFullYear());
-  });
-
-
+  const [selectedMonth, setSelectedMonth] = useState(() => String(new Date().getMonth() + 1).padStart(2, "0"));
+  const [selectedYear, setSelectedYear] = useState(() => String(new Date().getFullYear()));
+  const [checkedAt, setCheckedAt] = useState(() => new Date());
 
   const periodString = `${selectedYear}-${selectedMonth}`;
+  const monthLabel = new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1).toLocaleString("id-ID", {
+    month: "long",
+    year: "numeric",
+  });
+  const yearOptions = useMemo(() => {
+    const now = new Date().getFullYear();
+    const years: string[] = [];
+    for (let y = Math.min(2024, now); y <= now + 1; y++) years.push(String(y));
+    return years;
+  }, []);
 
-  // Monthly stats memo
+  // Format yang ikut mode sembunyi nominal
+  const pct = (v: number) => (hideNumbers ? "••%" : `${Math.round(v)}%`);
+  const signedRp = (v: number) => `${v > 0 && !hideNumbers ? "+" : ""}${formatRp(v)}`;
+  const barValue = (v: number) => (hideNumbers ? 0 : v);
+
+  // Statistik bulanan (transfer antar rekening tidak dihitung).
+  // Reimburse kantor dipisah dari pemasukan, tapi tetap ikut arus kas.
   const stats = useMemo(() => {
     let income = 0;
+    let reimburse = 0;
     let expense = 0;
     let savingsDiscount = 0;
     const catSpend: Record<string, number> = {};
@@ -96,10 +100,15 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
 
       const amt = Number(t.amount) || 0;
       const disc = Number(t.discount) || 0;
-      const isTransfer = t.category === "Transfer Masuk" || t.category === "Transfer Keluar" ||
-                        t.categoryName === "Transfer Masuk" || t.categoryName === "Transfer Keluar";
+      const isTransfer =
+        t.category === "Transfer Masuk" ||
+        t.category === "Transfer Keluar" ||
+        t.categoryName === "Transfer Masuk" ||
+        t.categoryName === "Transfer Keluar";
 
-      if (t.type === "income") {
+      if (isReimburseTransaction(t)) {
+        reimburse += amt;
+      } else if (t.type === "income") {
         if (!isTransfer) income += amt;
       } else if (t.type === "expense") {
         if (!isTransfer) {
@@ -111,130 +120,131 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
       }
     });
 
-    const cashflow = income - expense;
+    const cashflow = income + reimburse - expense;
     const savingRate = income > 0 ? Math.round((cashflow / income) * 100) : 0;
-
-    return {
-      income,
-      expense,
-      savingsDiscount,
-      cashflow,
-      savingRate,
-      catSpend,
-    };
+    return { income, reimburse, expense, savingsDiscount, cashflow, savingRate, catSpend };
   }, [transactions, periodString]);
 
-  // Bank stats calculations
+  // Reimburse kantor dibanding pengeluaran yang dicentang "Ditanggung reimburse kantor"
+  const reimburseCover = useMemo(() => {
+    let cost = 0;
+    let count = 0;
+    for (const t of transactions) {
+      if (t.type !== "expense" || !t.reimbursable || t.date?.slice(0, 7) !== periodString) continue;
+      cost += Number(t.amount) || 0;
+      count++;
+    }
+    return { cost, count, diff: stats.reimburse - cost };
+  }, [transactions, periodString, stats.reimburse]);
+
+  // Aset & hutang
   const bankStats = useMemo(() => {
-    let totalAssets = 0;
-    let totalDebt = 0;
+    let cash = 0;
+    let cardDebt = 0;
 
     banks.forEach((b) => {
       const bal = Number(b.currentBalance) || 0;
       const isDebt = b.account_type === "paylater" || b.account_type === "credit_card";
       if (isDebt) {
-        if (bal < 0) totalDebt += Math.abs(bal);
+        if (bal < 0) cardDebt += Math.abs(bal);
       } else {
-        totalAssets += bal;
+        cash += bal;
       }
     });
 
     const activeDeposits = deposits
       .filter((d) => d.status === "active")
       .reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
-
     const activeCryptos = cryptos.reduce((sum, c) => sum + (Number(c.value_idr) || 0), 0);
 
     // Sisa hutang cicilan (KPR, kendaraan, dll) ikut mengurangi kekayaan bersih
     const inst = summarizeInstallments(installments);
-    const cardDebt = totalDebt;
-    totalDebt += inst.remainingDebt;
-
-    const netWorth = totalAssets + activeDeposits + activeCryptos - totalDebt;
+    const totalAssets = cash + activeDeposits + activeCryptos;
+    const totalDebt = cardDebt + inst.remainingDebt;
 
     return {
-      totalAssets: totalAssets + activeDeposits + activeCryptos,
+      cash,
+      totalAssets,
       totalDebt,
       cardDebt,
       installmentDebt: inst.remainingDebt,
       installmentMonthly: inst.monthlyTotal,
       activeDeposits,
       activeCryptos,
-      netWorth,
+      netWorth: totalAssets - totalDebt,
     };
   }, [banks, deposits, cryptos, installments]);
 
-  // Financial health score
+  // Skor kesehatan keuangan
   const health = useMemo(() => {
     let score = 50;
     score += Math.min(30, stats.savingRate);
 
     // Rasio hutang: saldo paylater/CC + cicilan per bulan (bukan sisa KPR total) dibanding pemasukan
     const monthlyDebtLoad = bankStats.cardDebt + bankStats.installmentMonthly;
-    const dti = stats.income > 0 ? monthlyDebtLoad / stats.income : (monthlyDebtLoad > 0 ? 1 : 0);
+    const dti = stats.income > 0 ? monthlyDebtLoad / stats.income : monthlyDebtLoad > 0 ? 1 : 0;
     score -= Math.min(25, Math.round(dti * 50));
     score = Math.max(10, Math.min(100, score));
 
-    let badge = "WARNING";
-    let badgeClass = "bg-amber-500/10 text-amber-600 border-amber-500/20";
-    let tip = "Waspada! Pengeluaran atau hutang Anda cukup tinggi dibanding pemasukan.";
-
+    let badge = "Waspada";
+    let tone: Tone = "amber";
+    let tip = "Pengeluaran atau hutang cukup tinggi dibanding pemasukan.";
     if (score >= 80) {
-      badge = "EXCELLENT";
-      badgeClass = "bg-emerald-500/10 text-emerald-600 border-emerald-500/20";
-      tip = "Kondisi keuangan sangat sehat! Pertahankan rasio menabung Anda.";
+      badge = "Sangat sehat";
+      tone = "emerald";
+      tip = "Kondisi keuangan sangat sehat. Pertahankan rasio menabung lo.";
     } else if (score >= 60) {
-      badge = "GOOD";
-      badgeClass = "bg-blue-500/10 text-blue-600 border-blue-500/20";
-      tip = "Keuangan stabil. Coba kurangi cicilan/paylater untuk skor lebih tinggi.";
+      badge = "Stabil";
+      tone = "sky";
+      tip = "Keuangan stabil. Kurangi cicilan/paylater untuk skor lebih tinggi.";
     }
-
-    return { score, badge, badgeClass, tip, dti: Math.round(dti * 100) };
+    return { score, badge, tone, tip, dti: Math.round(dti * 100) };
   }, [stats.savingRate, stats.income, bankStats.cardDebt, bankStats.installmentMonthly]);
 
-  // Forecast cashflow
+  // Ramalan arus kas sampai akhir bulan
   const forecast = useMemo(() => {
     const today = new Date();
-    const isCurrentMonth = today.getFullYear().toString() === selectedYear &&
-      String(today.getMonth() + 1).padStart(2, "0") === selectedMonth;
+    const isCurrentMonth =
+      today.getFullYear().toString() === selectedYear && String(today.getMonth() + 1).padStart(2, "0") === selectedMonth;
 
     if (!isCurrentMonth) {
-      return { val: stats.cashflow, pct: 0, desc: "Berdasarkan data bulan terpilih." };
+      return {
+        val: stats.cashflow,
+        pct: stats.income > 0 ? Math.round((stats.cashflow / stats.income) * 100) : 0,
+        projected: false,
+        desc: "Bulan ini bukan bulan berjalan, jadi angka ini adalah hasil akhir periode terpilih.",
+      };
     }
 
     const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
     const currentDay = today.getDate();
     const avgDailyExpense = currentDay > 0 ? stats.expense / currentDay : 0;
     const projectedExpense = avgDailyExpense * daysInMonth;
-    const projectedCashflow = stats.income - projectedExpense;
-
-    const diffPct = stats.income > 0 ? Math.round((projectedCashflow / stats.income) * 100) : 0;
+    const projectedCashflow = stats.income + stats.reimburse - projectedExpense;
 
     return {
       val: projectedCashflow,
-      pct: diffPct,
-      desc: stats.cashflow < 0
-        ? "Waspada! Jika tren belanja berlanjut, pengeluaran Anda akan melebihi pemasukan bulan ini."
-        : "Tren pengeluaran stabil. Diproyeksikan neraca kas Anda akan positif hingga akhir bulan.",
+      pct: stats.income > 0 ? Math.round((projectedCashflow / stats.income) * 100) : 0,
+      projected: true,
+      desc:
+        projectedCashflow < 0
+          ? "Kalau tren belanja harian berlanjut, pengeluaran akan melebihi pemasukan bulan ini."
+          : "Tren belanja aman. Diproyeksikan kas lo masih positif sampai akhir bulan.",
     };
-  }, [stats.cashflow, stats.income, stats.expense, selectedMonth, selectedYear]);
+  }, [stats.cashflow, stats.income, stats.reimburse, stats.expense, selectedMonth, selectedYear]);
 
-  // Budgets calculations (logika sama dengan halaman Budget, termasuk budget subkategori)
+  // Budget (logika sama dengan halaman Budget, termasuk budget subkategori)
   const budgetUsage = useMemo(
     () => computeBudgetUsage(budgets, transactions, categories, periodString),
     [budgets, transactions, categories, periodString]
   );
-  const budgetStats = {
-    totalAllocated: budgetUsage.totalLimit,
-    totalSpentInBudgets: budgetUsage.totalSpent,
-    usagePct: budgetUsage.usagePct,
-  };
-  const hasBudget = budgetStats.totalAllocated > 0;
+  const hasBudget = budgetUsage.totalLimit > 0;
+  const budgetUsagePercentage = budgetUsage.usagePct;
 
   // Kategori paling kritis (persentase terpakai tertinggi)
   const criticalBudgets = useMemo(() => {
-    const pct = (spent: number, limit: number) => (limit > 0 ? spent / limit : 0);
-    return [...budgetUsage.groups].sort((a, b) => pct(b.spent, b.limit) - pct(a.spent, a.limit)).slice(0, 4);
+    const ratio = (spent: number, limit: number) => (limit > 0 ? spent / limit : 0);
+    return [...budgetUsage.groups].sort((a, b) => ratio(b.spent, b.limit) - ratio(a.spent, a.limit)).slice(0, 4);
   }, [budgetUsage.groups]);
 
   // Sisa hari di periode terpilih (null bila bulan sudah lewat)
@@ -250,12 +260,14 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
     return daysInMonth - now.getDate() + 1;
   }, [selectedMonth, selectedYear]);
 
-  // Top spending categories list (sorted)
-  const topCategories = useMemo(() => {
-    return Object.keys(stats.catSpend)
-      .map((name) => ({ name, amount: stats.catSpend[name] }))
-      .sort((a, b) => b.amount - a.amount)
-      .slice(0, 3);
+  // Komposisi pengeluaran: 5 kategori terbesar + sisanya digabung
+  const categoryBreakdown = useMemo(() => {
+    const sorted = Object.entries(stats.catSpend)
+      .map(([name, amount]) => ({ name, amount }))
+      .sort((a, b) => b.amount - a.amount);
+    const top = sorted.slice(0, 5);
+    const rest = sorted.slice(5).reduce((s, x) => s + x.amount, 0);
+    return rest > 0 ? [...top, { name: `Lainnya (${sorted.length - 5} kategori)`, amount: rest }] : top;
   }, [stats.catSpend]);
 
   // Tagihan aktif, diurutkan dari jatuh tempo terdekat
@@ -298,9 +310,9 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
     [upcomingBills]
   );
 
-  // Insight otomatis untuk Smart Financial Advisor (maks. 3)
+  // Insight otomatis (maks. 4)
   const insights = useMemo(() => {
-    const list: { tone: "danger" | "warning" | "info" | "success"; text: string }[] = [];
+    const list: { tone: "danger" | "warning" | "info" | "success"; text: string; tab?: string }[] = [];
 
     const over = budgetUsage.groups.filter((g) => getBudgetStatus(g.spent, g.limit) === "over");
     const warn = budgetUsage.groups.filter((g) => getBudgetStatus(g.spent, g.limit) === "warning");
@@ -308,6 +320,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
       const g = over[0];
       list.push({
         tone: "danger",
+        tab: "budget",
         text: `${g.rootName} melewati budget ${formatRp(g.spent - g.limit)}${over.length > 1 ? ` (+${over.length - 1} kategori lain over)` : ""}.`,
       });
     }
@@ -315,7 +328,8 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
       const g = warn[0];
       list.push({
         tone: "warning",
-        text: `${g.rootName} sudah terpakai ${Math.round((g.spent / g.limit) * 100)}%, sisa ${formatRp(g.limit - g.spent)}.`,
+        tab: "budget",
+        text: `${g.rootName} sudah terpakai ${pct((g.spent / g.limit) * 100)}, sisa ${formatRp(g.limit - g.spent)}.`,
       });
     }
 
@@ -324,6 +338,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
       const b = dueSoon[0];
       list.push({
         tone: b.daysLeft < 0 ? "danger" : "warning",
+        tab: "subscription",
         text:
           b.daysLeft < 0
             ? `Tagihan ${b.name} (${formatRp(Number(b.amount))}) sudah lewat jatuh tempo ${Math.abs(b.daysLeft)} hari!`
@@ -335,6 +350,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
     if (unbudgetedTotal > 0) {
       list.push({
         tone: "info",
+        tab: "budget",
         text: `${formatRp(unbudgetedTotal)} pengeluaran belum punya budget (${budgetUsage.unbudgeted
           .slice(0, 2)
           .map((u) => u.rootName)
@@ -346,827 +362,707 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
     if (pockets.length > 0) {
       const unallocated = monthSurplus(transactions, periodString).surplus - allocatedForMonth(pockets, periodString);
       if (unallocated > 0) {
-        list.push({ tone: "info", text: `${formatRp(unallocated)} sisa bulan ini belum dialokasikan ke pos. Buka menu Pos Alokasi.` });
+        list.push({ tone: "info", tab: "pocket", text: `${formatRp(unallocated)} sisa bulan ini belum dialokasikan ke pos.` });
       }
     }
 
     if (stats.income === 0) {
-      list.push({ tone: "info", text: "Belum ada pemasukan tercatat periode ini. Catat pemasukan untuk menghitung rasio menabung." });
+      list.push({ tone: "info", tab: "input", text: "Belum ada pemasukan tercatat periode ini. Catat pemasukan untuk menghitung rasio menabung." });
     } else if (stats.cashflow < 0) {
       list.push({ tone: "danger", text: `Pengeluaran melebihi pemasukan sebesar ${formatRp(Math.abs(stats.cashflow))}.` });
     } else if (stats.savingRate >= 20) {
-      list.push({ tone: "success", text: `Rasio menabung ${stats.savingRate}% (${formatRp(stats.cashflow)}), di atas target ideal 20%.` });
+      list.push({ tone: "success", text: `Rasio menabung ${pct(stats.savingRate)} (${formatRp(stats.cashflow)}), di atas target ideal 20%.` });
     } else {
       list.push({
         tone: "warning",
-        text: `Rasio menabung ${stats.savingRate}%. Hemat ${formatRp(stats.income * 0.2 - stats.cashflow)} lagi untuk capai 20%.`,
+        text: `Rasio menabung ${pct(stats.savingRate)}. Hemat ${formatRp(stats.income * 0.2 - stats.cashflow)} lagi untuk capai 20%.`,
       });
     }
 
-    return list.slice(0, 3);
-  }, [budgetUsage, upcomingBills, pockets, transactions, periodString, stats.income, stats.cashflow, stats.savingRate, formatRp]);
+    return list.slice(0, 4);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [budgetUsage, upcomingBills, pockets, transactions, periodString, stats.income, stats.cashflow, stats.savingRate, formatRp, hideNumbers]);
 
-  // Recent transactions list
-  const recentTransactions = useMemo(() => {
-    return transactions.slice(0, 5);
-  }, [transactions]);
+  const attentionCount = insights.filter((i) => i.tone === "danger" || i.tone === "warning").length;
 
-  // E-commerce monthly total
-  const ecomMonthlyTotal = useMemo(() => {
-    return ecommerce
-      .filter((e) => e.date && e.date.slice(0, 7) === periodString)
-      .reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
-  }, [ecommerce, periodString]);
+  // E-commerce bulan terpilih
+  const ecomMonthlyTotal = useMemo(
+    () =>
+      ecommerce
+        .filter((e) => e.date && e.date.slice(0, 7) === periodString)
+        .reduce((sum, e) => sum + (Number(e.amount) || 0), 0),
+    [ecommerce, periodString]
+  );
 
-  // Dynamic layout helper properties
-  const sisaBudget = budgetStats.totalAllocated > 0
-    ? (budgetStats.totalAllocated - budgetStats.totalSpentInBudgets)
-    : stats.cashflow;
+  const sisaBudget = hasBudget ? budgetUsage.totalLimit - budgetUsage.totalSpent : stats.cashflow;
+  const dailyAllowance =
+    hasBudget && daysLeftInPeriod !== null ? Math.max(0, Math.floor(sisaBudget / daysLeftInPeriod)) : null;
+  const expenseOfIncome = stats.income > 0 ? (stats.expense / stats.income) * 100 : stats.expense > 0 ? 100 : 0;
 
-  const sisaBudgetText = !hasBudget ? "Belum ada budget · cashflow" : sisaBudget < 0 ? "Over budget!" : "Sisa anggaran";
+  const handleRefresh = async () => {
+    await refreshData();
+    setCheckedAt(new Date());
+  };
 
-  const budgetUsagePercentage = budgetStats.usagePct;
-
-  // React entrance and gauge fill animation controls
-  const [animateCards, setAnimateCards] = useState(false);
-  const [renderedSavingRate, setRenderedSavingRate] = useState(0);
-  const [renderedHealthScore, setRenderedHealthScore] = useState(0);
-  const [renderedBudgetPct, setRenderedBudgetPct] = useState(0);
-
-  useEffect(() => {
-    setAnimateCards(true);
-    
-    // Animate circular gauges and progress bars slightly after mount for fluid presentation
-    const srTimer = setTimeout(() => setRenderedSavingRate(stats.savingRate), 150);
-    const hsTimer = setTimeout(() => setRenderedHealthScore(health.score), 250);
-    const bgTimer = setTimeout(() => setRenderedBudgetPct(budgetUsagePercentage), 350);
-
-    return () => {
-      clearTimeout(srTimer);
-      clearTimeout(hsTimer);
-      clearTimeout(bgTimer);
-    };
-  }, [stats.savingRate, health.score, budgetUsagePercentage]);
+  const insightStyle = {
+    danger: { icon: AlertTriangle, box: "border-rose-200 bg-rose-50/60", iconCls: "bg-rose-100 text-rose-600" },
+    warning: { icon: AlertTriangle, box: "border-amber-200 bg-amber-50/60", iconCls: "bg-amber-100 text-amber-700" },
+    info: { icon: Info, box: "border-slate-200 bg-slate-50/60", iconCls: "bg-sky-100 text-sky-700" },
+    success: { icon: CheckCircle2, box: "border-emerald-200 bg-emerald-50/60", iconCls: "bg-emerald-100 text-emerald-700" },
+  } as const;
 
   return (
-    <div className="space-y-6 relative">
-      <WalletSwitcher />
-      {/* Premium Ambient Background Mesh Blobs */}
-      <div className="absolute -top-20 -right-20 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl pointer-events-none -z-10" />
-      <div className="absolute top-1/3 -left-20 w-96 h-96 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none -z-10" />
+    <MotionConfig reducedMotion="user">
+      <div className="space-y-6">
+        <WalletSwitcher />
 
-      {/* Header (Premium Card Backdrop with soft light gradient) */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white backdrop-blur-md p-6 rounded-3xl border border-slate-100/80 shadow-sm animate-fade-in-up">
-        <div>
-          <h1 className="text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
-            Dashboard
-            {walletFilter !== "all" && (
-              <span className="text-xs font-bold px-2 py-1 rounded-lg bg-slate-900 text-white">Dompet {walletFilter}</span>
+        {/* ① HERO */}
+        <motion.section
+          variants={stagger(0.08)}
+          initial="hidden"
+          animate="show"
+          className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-6 text-white shadow-xl shadow-slate-900/10 sm:p-8"
+        >
+          {/* Ornamen dekoratif */}
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-24 -top-24 size-80 rounded-full border-2 border-dashed border-emerald-200/15"
+            animate={{ rotate: 360 }}
+            transition={{ duration: 60, repeat: Infinity, ease: "linear" }}
+          />
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-20 left-1/3 size-64 rounded-full bg-emerald-400/10 blur-3xl"
+            animate={{ x: [0, 40, 0], y: [0, -20, 0] }}
+            transition={{ duration: 14, repeat: Infinity, ease: "easeInOut" }}
+          />
+          <motion.div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.06] to-transparent"
+            initial={{ x: "-150%" }}
+            animate={{ x: "350%" }}
+            transition={{ duration: 2.4, repeat: Infinity, repeatDelay: 7, ease: "easeInOut" }}
+          />
+
+          <div className="relative flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <motion.p variants={rise} className="flex flex-wrap items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200">
+                <Ping className="bg-emerald-300" dot="bg-emerald-400" />
+                Ringkasan {monthLabel}
+                {walletFilter !== "all" && (
+                  <span className="rounded-md bg-white/10 px-2 py-0.5 normal-case tracking-normal text-white">Dompet {walletFilter}</span>
+                )}
+              </motion.p>
+              <motion.div variants={rise} className="mt-4">
+                <div className="flex items-center gap-1 text-sm text-white/60">
+                  Kekayaan bersih
+                  <Help label="Kekayaan bersih" tone="dark">
+                    Saldo rekening & e-wallet + deposito aktif + kripto, dikurangi saldo minus paylater/kartu kredit dan sisa hutang
+                    cicilan. Tidak terpengaruh pilihan bulan.
+                  </Help>
+                </div>
+                <h1 className="mt-1 truncate text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
+                  <CountUp value={bankStats.netWorth} format={formatRp} />
+                </h1>
+              </motion.div>
+              <motion.p variants={rise} className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-white/60">
+                <span>
+                  Aset <span className="font-semibold text-white">{formatRp(bankStats.totalAssets)}</span>
+                </span>
+                <span>
+                  Hutang <span className="font-semibold text-amber-200">{formatRp(bankStats.totalDebt)}</span>
+                </span>
+                <span>{banks.length} akun</span>
+              </motion.p>
+            </div>
+
+            <motion.div variants={rise} className="flex flex-col items-start gap-2 lg:items-end">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="sr-only" htmlFor="dash-month">Bulan</label>
+                <select id="dash-month" value={selectedMonth} onChange={(e) => setSelectedMonth(e.target.value)} className={darkSelect}>
+                  {MONTHS.map((m, i) => (
+                    <option key={m} value={String(i + 1).padStart(2, "0")}>
+                      {m}
+                    </option>
+                  ))}
+                </select>
+                <label className="sr-only" htmlFor="dash-year">Tahun</label>
+                <select id="dash-year" value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)} className={darkSelect}>
+                  {yearOptions.map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
+                <motion.button
+                  type="button"
+                  whileTap={{ scale: 0.95 }}
+                  disabled={syncing}
+                  onClick={handleRefresh}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl bg-emerald-200 px-4 text-xs font-semibold text-emerald-950 transition hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-200 disabled:opacity-60"
+                >
+                  <RefreshCw className={`size-4 ${syncing ? "animate-spin" : ""}`} />
+                  Perbarui
+                </motion.button>
+              </div>
+              <AnimatePresence mode="wait">
+                <motion.span
+                  key={checkedAt.getTime()}
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 4 }}
+                  transition={{ duration: 0.2 }}
+                  className="text-[11px] text-white/50"
+                >
+                  {syncing
+                    ? "Memuat data terbaru..."
+                    : `Diperbarui ${checkedAt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })}`}
+                </motion.span>
+              </AnimatePresence>
+            </motion.div>
+          </div>
+
+          <motion.div
+            variants={rise}
+            className="relative mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-5"
+          >
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-white/60">
+              <span className="flex items-center gap-1">
+                Arus kas bulan ini
+                <span className={`font-semibold tabular-nums ${stats.cashflow >= 0 ? "text-emerald-200" : "text-rose-300"}`}>
+                  <CountUp value={stats.cashflow} format={signedRp} />
+                </span>
+                <Help label="Arus kas" tone="dark">
+                  Pemasukan + reimburse kantor − pengeluaran di bulan terpilih. Transfer antar rekening sendiri tidak dihitung.
+                </Help>
+              </span>
+              <span>
+                Rasio menabung <span className="font-semibold text-white">{pct(stats.savingRate)}</span>
+              </span>
+            </div>
+            {attentionCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => document.getElementById("perlu-perhatian")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+                className="inline-flex items-center gap-2 rounded-full border border-amber-300/30 bg-amber-300/10 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-300/20 focus-visible:outline-2 focus-visible:outline-amber-200"
+              >
+                <Ping />
+                {attentionCount} hal perlu ditinjau
+                <ArrowDown className="size-3.5" />
+              </button>
+            ) : (
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-emerald-200">
+                <CheckCircle2 className="size-4" /> Semua aman bulan ini
+              </span>
             )}
-          </h1>
-          <p className="text-slate-400 text-[10px] font-bold uppercase tracking-wider mt-1">
-            Ringkasan keuangan Anda bulan{" "}
-            <span className="text-emerald-600 font-extrabold">
-              {new Date(parseInt(selectedYear), parseInt(selectedMonth) - 1).toLocaleString("id-ID", {
-                month: "long",
-                year: "numeric",
-              })}
-            </span>
-          </p>
-        </div>
+          </motion.div>
+        </motion.section>
 
-        {/* Right side: Period selector and NET CASH FLOW */}
-        <div className="flex flex-wrap items-center gap-6">
-          {/* Period Selector */}
-          <div className="flex items-center gap-2">
-            <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
-              Pilih Periode
-            </span>
-            <div className="flex gap-1.5">
-              <select
-                value={selectedMonth}
-                onChange={(e) => setSelectedMonth(e.target.value)}
-                className="rounded-xl border border-slate-200/80 px-3 py-1.5 text-xs font-bold text-slate-600 bg-white/90 backdrop-blur-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 cursor-pointer shadow-sm transition-all"
-              >
-                <option value="01">Jan</option>
-                <option value="02">Feb</option>
-                <option value="03">Mar</option>
-                <option value="04">Apr</option>
-                <option value="05">Mei</option>
-                <option value="06">Jun</option>
-                <option value="07">Jul</option>
-                <option value="08">Ags</option>
-                <option value="09">Sep</option>
-                <option value="10">Okt</option>
-                <option value="11">Nov</option>
-                <option value="12">Des</option>
-              </select>
-              <select
-                value={selectedYear}
-                onChange={(e) => setSelectedYear(e.target.value)}
-                className="rounded-xl border border-slate-200/80 px-3 py-1.5 text-xs font-bold text-slate-600 bg-white/90 backdrop-blur-sm outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500/20 cursor-pointer shadow-sm transition-all"
-              >
-                <option value="2024">2024</option>
-                <option value="2025">2025</option>
-                <option value="2026">2026</option>
-                <option value="2027">2027</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Net Cash Flow summary label */}
-          <div className="text-right">
-            <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none mb-1.5">
-              Net Cash Flow
-            </p>
-            <p className={`text-lg font-black tracking-tight ${stats.cashflow >= 0 ? "text-slate-900" : "text-rose-600"}`}>
-              {stats.cashflow >= 0 ? "+" : ""}
-              <AnimatedNumber value={stats.cashflow} formatter={formatRp} />
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* KPI Cards Row (7 Cards Layout - Premium Gradients & Sleek Glass Effects) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-7 gap-3">
-        {/* 1. Total Saldo (Sleek Dark Card with subtle glowing gradient border) */}
-        <div
-          style={{ transitionDelay: "0ms" }}
-          className={`bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white rounded-2xl p-4 flex flex-col justify-between border border-slate-800 shadow-md min-h-[110px] relative overflow-hidden group transition-all duration-700 ease-out transform hover:-translate-y-0.5 hover:shadow-lg hover:border-slate-700 ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
+        {/* ② KPI */}
+        <motion.div
+          variants={stagger(0.08, 0.15)}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
         >
-          <div className="absolute right-0 top-0 w-20 h-20 bg-gradient-to-bl from-emerald-500/10 to-transparent rounded-bl-full pointer-events-none transition-transform duration-300 group-hover:scale-125" />
-          <div className="flex justify-between items-center">
-            <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">Total Saldo</span>
-            <div className="p-1 bg-emerald-500/10 rounded-lg text-emerald-400 border border-emerald-500/20">
-              <Wallet className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-base font-black tracking-tight leading-tight truncate text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-200">
-              <AnimatedNumber value={bankStats.totalAssets} formatter={formatRp} />
-            </h3>
-            <p className="text-[9px] text-slate-500 font-bold uppercase tracking-wider mt-0.5">{banks.length} Akun</p>
-          </div>
-        </div>
-
-        {/* 2. Pemasukan (Mint Green left indicator glass card) */}
-        <div
-          style={{ transitionDelay: "40ms" }}
-          className={`bg-white backdrop-blur-md rounded-2xl p-4 flex flex-col justify-between border border-slate-100/80 border-l-2 border-l-emerald-400 hover:border-slate-200/85 hover:bg-white transition-all duration-700 ease-out transform shadow-sm hover:shadow-md hover:-translate-y-0.5 min-h-[110px] relative overflow-hidden group ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
-        >
-          <div className="flex justify-between items-center">
-            <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">Pemasukan</span>
-            <div className="p-1 bg-emerald-500/10 rounded-lg text-emerald-600 border border-emerald-500/20">
-              <Plus className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-base font-black tracking-tight leading-tight text-slate-900 truncate">
-              <AnimatedNumber value={stats.income} formatter={formatRp} />
-            </h3>
-            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Gaji & Lainnya</p>
-          </div>
-        </div>
-
-        {/* 3. Pengeluaran (Rose Red left indicator glass card) */}
-        <div
-          style={{ transitionDelay: "80ms" }}
-          className={`bg-white backdrop-blur-md rounded-2xl p-4 flex flex-col justify-between border border-slate-100/80 border-l-2 border-l-rose-400 hover:border-slate-200/85 hover:bg-white transition-all duration-700 ease-out transform shadow-sm hover:shadow-md hover:-translate-y-0.5 min-h-[110px] relative overflow-hidden group ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
-        >
-          <div className="flex justify-between items-center">
-            <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">Pengeluaran</span>
-            <div className="p-1 bg-rose-500/10 rounded-lg text-rose-600 border border-rose-500/20">
-              <TrendingDown className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-base font-black tracking-tight leading-tight text-rose-600 truncate">
-              <AnimatedNumber value={stats.expense} formatter={formatRp} />
-            </h3>
-            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Bulan Ini</p>
-          </div>
-        </div>
-
-        {/* 4. Sisa Budget (Ocean Blue left indicator glass card) */}
-        <div
-          style={{ transitionDelay: "120ms" }}
-          className={`bg-white backdrop-blur-md rounded-2xl p-4 flex flex-col justify-between border border-slate-100/80 border-l-2 ${sisaBudget >= 0 ? "border-l-cyan-400" : "border-l-rose-400"} hover:border-slate-200/85 hover:bg-white transition-all duration-700 ease-out transform shadow-sm hover:shadow-md hover:-translate-y-0.5 min-h-[110px] relative overflow-hidden group ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
-        >
-          <div className="flex justify-between items-center">
-            <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">Sisa Budget</span>
-            <div className={`p-1 ${sisaBudget >= 0 ? "bg-cyan-500/10 text-cyan-600 border-cyan-500/20" : "bg-rose-500/10 text-rose-600 border-rose-500/20"} rounded-lg border`}>
-              <FileText className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className={`text-base font-black tracking-tight leading-tight truncate ${sisaBudget >= 0 ? "text-slate-900" : "text-rose-600"}`}>
-              {sisaBudget >= 0 ? "+" : ""}
-              <AnimatedNumber value={sisaBudget} formatter={formatRp} />
-            </h3>
-            <p className={`text-[9px] font-bold uppercase tracking-wider mt-0.5 ${sisaBudget >= 0 ? "text-slate-400" : "text-rose-500"}`}>
-              {sisaBudgetText}
-            </p>
-          </div>
-        </div>
-
-        {/* 5. Total Hemat (Teal left indicator glass card) */}
-        <div
-          style={{ transitionDelay: "160ms" }}
-          className={`bg-white backdrop-blur-md rounded-2xl p-4 flex flex-col justify-between border border-slate-100/80 border-l-2 border-l-teal-400 hover:border-slate-200/85 hover:bg-white transition-all duration-700 ease-out transform shadow-sm hover:shadow-md hover:-translate-y-0.5 min-h-[110px] relative overflow-hidden group ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
-        >
-          <div className="flex justify-between items-center">
-            <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">Total Hemat</span>
-            <div className="p-1 bg-teal-500/10 rounded-lg text-teal-600 border border-teal-500/20">
-              <Coins className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-base font-black tracking-tight leading-tight text-slate-900 truncate">
-              <AnimatedNumber value={stats.savingsDiscount} formatter={formatRp} />
-            </h3>
-            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Diskon Belanja</p>
-          </div>
-        </div>
-
-        {/* 6. Total Hutang (Amber left indicator glass card) */}
-        <div
-          style={{ transitionDelay: "200ms" }}
-          className={`bg-white backdrop-blur-md rounded-2xl p-4 flex flex-col justify-between border border-slate-100/80 border-l-2 border-l-amber-400 hover:border-slate-200/85 hover:bg-white transition-all duration-700 ease-out transform shadow-sm hover:shadow-md hover:-translate-y-0.5 min-h-[110px] relative overflow-hidden group ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
-        >
-          <div className="flex justify-between items-center">
-            <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">Total Hutang</span>
-            <div className="p-1 bg-amber-500/10 rounded-lg text-amber-600 border border-amber-500/20">
-              <CreditCard className="w-3.5 h-3.5" />
-            </div>
-          </div>
-          <div className="mt-3">
-            <h3 className="text-base font-black tracking-tight leading-tight text-amber-600 truncate">
-              <AnimatedNumber value={bankStats.totalDebt} formatter={formatRp} />
-            </h3>
-            <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">Paylater, CC & Cicilan</p>
-          </div>
-        </div>
-
-        {/* 7. Saving Rate Card (Emerald-Teal deep modern progress card) */}
-        <div
-          style={{ transitionDelay: "240ms" }}
-          className={`bg-white backdrop-blur-md rounded-2xl p-4 flex items-center justify-between border border-slate-100/80 border-l-2 border-l-emerald-400 hover:border-slate-200/85 hover:bg-white transition-all duration-700 ease-out transform shadow-sm hover:shadow-md hover:-translate-y-0.5 min-h-[110px] relative overflow-hidden group ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
-        >
-          <div className="relative w-12 h-12 shrink-0">
-            <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-              <path
-                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                fill="none"
-                stroke="#f1f5f9"
-                strokeWidth="3.5"
-              />
-              <path
-                d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                fill="none"
-                stroke="url(#savingRateGradDashboard)"
-                strokeWidth="3.5"
-                className="transition-all duration-1000 ease-out"
-                strokeDasharray={`${Math.max(0, Math.min(100, renderedSavingRate))}, 100`}
-                strokeLinecap="round"
-              />
-              <defs>
-                <linearGradient id="savingRateGradDashboard" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#4fbe72" />
-                  <stop offset="100%" stopColor="#248a46" />
-                </linearGradient>
-              </defs>
-            </svg>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-[9px] font-black text-slate-700">
-                <AnimatedNumber value={stats.savingRate} formatter={(val) => `${Math.round(val)}%`} />
-              </span>
-            </div>
-          </div>
-          <div className="text-right">
-            <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block">Saving Rate</span>
-            <h3 className="text-base font-black text-slate-800 leading-none mt-1">
-              <AnimatedNumber value={stats.savingRate} formatter={(val) => `${Math.round(val)}%`} />
-            </h3>
-            <p className="text-[7px] text-slate-400 font-bold uppercase tracking-wider mt-1 leading-normal">% tersisa</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Financial Health, Forecast & Top Categories Column Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Financial Health (Sleek Clean Card with emerald top stripe) */}
-        <div
-          style={{ transitionDelay: "280ms" }}
-          className={`bg-white backdrop-blur-md rounded-2xl p-6 border border-slate-100/80 border-t-2 border-t-emerald-400 shadow-sm flex flex-col justify-between min-h-[220px] transition-all duration-700 ease-out transform hover:shadow-md hover:border-slate-200/85 hover:-translate-y-0.5 ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
-        >
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider">
-                Financial Health
-              </h3>
-              <span className={`px-2.5 py-0.5 rounded-full text-[9px] font-extrabold border ${health.badgeClass}`}>
-                {health.badge}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-6 mt-3">
-              {/* Score circle */}
-              <div className="relative w-20 h-20 shrink-0">
-                <svg className="w-full h-full -rotate-90" viewBox="0 0 36 36">
-                  <path
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    fill="none"
-                    stroke="#f1f5f9"
-                    strokeWidth="3"
-                  />
-                  <path
-                    d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                    fill="none"
-                    stroke="url(#healthGradDashboard)"
-                    strokeWidth="3.5"
-                    className="transition-all duration-1000 ease-out"
-                    strokeDasharray={`${renderedHealthScore}, 100`}
-                    strokeLinecap="round"
-                  />
-                  <defs>
-                    <linearGradient id="healthGradDashboard" x1="0%" y1="0%" x2="100%" y2="100%">
-                      <stop offset="0%" stopColor="#4fbe72" />
-                      <stop offset="100%" stopColor="#248a46" />
-                    </linearGradient>
-                  </defs>
-                </svg>
-                <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <span className="text-lg font-black text-slate-800 leading-none">
-                    <AnimatedNumber value={health.score} formatter={(val) => `${Math.round(val)}`} />
+          <MetricCard
+            icon={TrendingUp}
+            tone="emerald"
+            label="Pemasukan"
+            value={<CountUp value={stats.income} format={formatRp} />}
+            description={stats.reimburse > 0 ? "Gaji & pemasukan lain, di luar reimburse." : "Gaji & pemasukan lain bulan ini."}
+            help="Total transaksi bertipe pemasukan di bulan terpilih. Tidak termasuk Transfer Masuk dan kategori Reimburse Kantor (dipisah karena itu penggantian biaya, bukan penghasilan). Rasio menabung dihitung dari angka ini."
+            onOpen={() => onSwitchTab("report")}
+            progress={barValue(clampPct(stats.savingRate))}
+            progressLabel="Disisihkan dari pemasukan"
+            progressText={stats.income > 0 ? pct(stats.savingRate) : "—"}
+            footer={
+              <>
+                {stats.reimburse > 0 && (
+                  <span>
+                    Reimburse kantor <span className="font-semibold text-emerald-700">+{formatRp(stats.reimburse)}</span>
                   </span>
-                  <span className="text-[7px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Score</span>
+                )}
+                <span>
+                  Arus kas{" "}
+                  <span className={`font-semibold ${stats.cashflow >= 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                    {signedRp(stats.cashflow)}
+                  </span>
+                </span>
+              </>
+            }
+          />
+          <MetricCard
+            icon={TrendingDown}
+            tone="rose"
+            label="Pengeluaran"
+            value={<CountUp value={stats.expense} format={formatRp} />}
+            description="Belanja bulan ini di luar transfer."
+            help="Total transaksi bertipe pengeluaran di bulan terpilih, tanpa Transfer Keluar. Bar menunjukkan porsinya terhadap pemasukan."
+            onOpen={() => onSwitchTab("report")}
+            progress={barValue(clampPct(expenseOfIncome))}
+            progressLabel="Dari pemasukan"
+            progressText={stats.income > 0 ? pct(expenseOfIncome) : "—"}
+            footer={
+              <>
+                <span>
+                  Hemat diskon <span className="font-semibold text-slate-700">{formatRp(stats.savingsDiscount)}</span>
+                </span>
+                <span>
+                  E-commerce <span className="font-semibold text-slate-700">{formatRp(ecomMonthlyTotal)}</span>
+                </span>
+              </>
+            }
+          />
+          <MetricCard
+            icon={PiggyBank}
+            tone={sisaBudget >= 0 ? "sky" : "rose"}
+            label="Sisa Budget"
+            value={<CountUp value={sisaBudget} format={signedRp} />}
+            description={!hasBudget ? "Belum ada budget, jadi angka ini = arus kas." : sisaBudget < 0 ? "Over budget!" : "Sisa anggaran bulan ini."}
+            help="Total limit budget bulan ini dikurangi pengeluaran yang masuk kategori ber-budget. Bila belum ada budget, yang tampil adalah arus kas."
+            onOpen={() => onSwitchTab("budget")}
+            progress={hasBudget ? barValue(clampPct(budgetUsagePercentage)) : undefined}
+            progressLabel={hasBudget ? "Budget terpakai" : undefined}
+            progressText={hasBudget ? pct(budgetUsagePercentage) : undefined}
+            footer={
+              !hasBudget ? (
+                <span className="font-semibold text-emerald-700">Atur budget →</span>
+              ) : dailyAllowance === null ? (
+                <span>Periode sudah selesai</span>
+              ) : (
+                <span>
+                  Jatah harian <span className="font-semibold text-slate-700">{formatRp(dailyAllowance)}</span> · {daysLeftInPeriod} hari lagi
+                </span>
+              )
+            }
+          />
+          <MetricCard
+            icon={CreditCard}
+            tone="amber"
+            label="Total Hutang"
+            value={<CountUp value={bankStats.totalDebt} format={formatRp} />}
+            description={
+              <>
+                Paylater/CC {formatRp(bankStats.cardDebt)} + sisa cicilan {formatRp(bankStats.installmentDebt)}.
+              </>
+            }
+            help="Saldo minus paylater & kartu kredit ditambah sisa pokok semua cicilan. Bar = (saldo paylater/CC + cicilan per bulan) ÷ pemasukan bulan ini."
+            onOpen={() => onSwitchTab("installment")}
+            progress={barValue(clampPct(health.dti))}
+            progressLabel="Beban hutang / pemasukan"
+            progressText={pct(health.dti)}
+            footer={
+              <span>
+                Cicilan <span className="font-semibold text-slate-700">{formatRp(bankStats.installmentMonthly)}</span>/bln
+              </span>
+            }
+          />
+        </motion.div>
+
+        {/* Reimburse kantor vs biaya transport & makan (muncul bila ada reimburse bulan ini) */}
+        {stats.reimburse > 0 && (
+          <motion.section variants={rise} initial="hidden" animate="show" className={`${panel} p-5`}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+                  <Briefcase className="size-5" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1">
+                    <h2 className="text-sm font-semibold text-slate-900">Reimburse kantor vs biaya kerja</h2>
+                    <Help label="Reimburse kantor">
+                      Reimburse = pemasukan kategori Reimburse Kantor bulan ini. Biaya kerja = pengeluaran yang dicentang
+                      &quot;Ditanggung reimburse kantor&quot; saat dicatat (makan/jajan pribadi tidak ikut). Selisih positif =
+                      reimburse masih sisa; negatif = lo nombok.
+                    </Help>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Reimburse <span className="font-semibold text-slate-800">{formatRp(stats.reimburse)}</span> · Biaya{" "}
+                    <span className="font-semibold text-slate-800">{formatRp(reimburseCover.cost)}</span>
+                    <span className="text-slate-400"> ({reimburseCover.count} transaksi dicentang)</span>
+                  </p>
                 </div>
               </div>
-
-              {/* Tips & Details */}
-              <div className="space-y-3 flex-1">
-                <p className="text-xs text-slate-500 font-semibold leading-relaxed">
-                  {health.tip}
-                </p>
-
-                {/* Sub KPI Small Cards */}
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="bg-slate-50/50 px-2 py-1.5 rounded-xl border border-slate-100/50">
-                    <p className="text-[7px] text-slate-400 font-bold uppercase tracking-widest">Debt Ratio</p>
-                    <p className="text-[10px] font-black text-slate-700 mt-0.5">{health.dti}%</p>
-                  </div>
-                  <div className="bg-slate-50/50 px-2 py-1.5 rounded-xl border border-slate-100/50">
-                    <p className="text-[7px] text-slate-400 font-bold uppercase tracking-widest">Savings</p>
-                    <p className={`text-[10px] font-black mt-0.5 ${stats.savingRate >= 20 ? "text-slate-900" : "text-rose-500"}`}>
-                      {stats.savingRate >= 20 ? "Ideal" : "Low"}
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  reimburseCover.diff >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+                }`}
+              >
+                {reimburseCover.diff >= 0 ? `Sisa ${formatRp(reimburseCover.diff)}` : `Kurang ${formatRp(-reimburseCover.diff)}`}
+              </span>
             </div>
-          </div>
+            <Bar
+              className="mt-4 h-2"
+              value={barValue((reimburseCover.cost / stats.reimburse) * 100)}
+              color={reimburseCover.diff >= 0 ? accents.emerald : accents.amber}
+              delay={0.3}
+            />
+            <p className="mt-1.5 text-[11px] text-slate-400">
+              Biaya kerja = {pct((reimburseCover.cost / stats.reimburse) * 100)} dari reimburse
+            </p>
+          </motion.section>
+        )}
+
+        {/* ③ Komposisi + ④ Prioritas */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <motion.section variants={rise} {...inView} className={`${panel} group/section p-5 sm:p-6 lg:col-span-2`}>
+            <SectionTitle
+              icon={PieChart}
+              title="Ke mana uang lo pergi"
+              subtitle={`Komposisi pengeluaran ${monthLabel}`}
+              help="Pengeluaran bulan terpilih dikelompokkan per kategori (tanpa transfer). Lima terbesar ditampilkan, sisanya digabung jadi Lainnya."
+              action={<DetailButton onClick={() => onSwitchTab("report")}>Laporan</DetailButton>}
+            />
+            {hideNumbers ? (
+              <Empty>Nominal sedang disembunyikan. Tekan ikon mata untuk menampilkan grafik.</Empty>
+            ) : categoryBreakdown.length === 0 ? (
+              <Empty>Belum ada pengeluaran tercatat di bulan ini.</Empty>
+            ) : (
+              <div className="flex flex-col items-center gap-8 md:flex-row md:items-center">
+                <Donut
+                  slices={categoryBreakdown.map((c, i) => ({ label: c.name, value: c.amount, color: palette[i % palette.length] }))}
+                >
+                  <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Total</span>
+                  <span className="mt-0.5 max-w-[8.5rem] truncate text-base font-semibold tabular-nums text-slate-900">
+                    <CountUp value={stats.expense} format={formatRp} />
+                  </span>
+                  <span className="text-[10px] text-slate-400">{Object.keys(stats.catSpend).length} kategori</span>
+                </Donut>
+                <motion.ul variants={stagger(0.06)} {...inView} className="w-full min-w-0 flex-1 space-y-3.5">
+                  {categoryBreakdown.map((cat, i) => {
+                    const share = stats.expense > 0 ? (cat.amount / stats.expense) * 100 : 0;
+                    return (
+                      <motion.li key={cat.name} variants={rise}>
+                        <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                          <span className="flex min-w-0 items-center gap-2 text-slate-600">
+                            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: palette[i % palette.length] }} />
+                            <span className="truncate">{cat.name}</span>
+                          </span>
+                          <span className="shrink-0 tabular-nums">
+                            <span className="font-semibold text-slate-900">{formatRp(cat.amount)}</span>
+                            <span className="ml-1.5 text-slate-400">{pct(share)}</span>
+                          </span>
+                        </div>
+                        <Bar value={share} color={palette[i % palette.length]} delay={0.1 + Math.min(i, 8) * 0.06} />
+                      </motion.li>
+                    );
+                  })}
+                </motion.ul>
+              </div>
+            )}
+          </motion.section>
+
+          <motion.section
+            id="perlu-perhatian"
+            variants={rise}
+            {...inView}
+            className={`${panel} group/section scroll-mt-24 p-5 sm:p-6`}
+          >
+            <SectionTitle
+              icon={Sparkles}
+              title="Perlu perhatian"
+              subtitle={`${insights.length} catatan otomatis dari data lo`}
+              help="Dibuat otomatis dari budget yang over/hampir habis, tagihan ≤ 7 hari, pengeluaran tanpa budget, sisa belum dialokasikan ke pos, dan rasio menabung."
+            />
+            <motion.ul variants={stagger(0.08)} {...inView} className="space-y-2.5">
+              {insights.map((ins, i) => {
+                const s = insightStyle[ins.tone];
+                const urgent = ins.tone === "danger" || ins.tone === "warning";
+                const content = (
+                  <>
+                    <span className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg ${s.iconCls}`}>
+                      <s.icon className="size-3.5" />
+                    </span>
+                    <span className="flex-1 text-xs leading-relaxed text-slate-700">{ins.text}</span>
+                    {urgent && (
+                      <span className="mt-1.5">
+                        <Ping
+                          className={ins.tone === "danger" ? "bg-rose-400" : "bg-amber-400"}
+                          dot={ins.tone === "danger" ? "bg-rose-500" : "bg-amber-500"}
+                        />
+                      </span>
+                    )}
+                  </>
+                );
+                return (
+                  <motion.li key={i} variants={slideIn} whileHover={{ x: 3 }}>
+                    {ins.tab ? (
+                      <button
+                        type="button"
+                        onClick={() => onSwitchTab(ins.tab!)}
+                        className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left transition hover:shadow-sm ${s.box} ${focus}`}
+                      >
+                        {content}
+                      </button>
+                    ) : (
+                      <div className={`flex items-start gap-3 rounded-xl border p-3 ${s.box}`}>{content}</div>
+                    )}
+                  </motion.li>
+                );
+              })}
+            </motion.ul>
+          </motion.section>
         </div>
 
-        {/* Ramalan Arus Kas / Forecast (Premium Obsidian card) */}
-        <div
-          style={{ transitionDelay: "320ms" }}
-          className={`bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 text-white rounded-2xl p-6 border border-slate-800 shadow-lg relative overflow-hidden flex flex-col justify-between min-h-[220px] transition-all duration-700 ease-out transform hover:shadow-xl hover:border-slate-700 hover:-translate-y-0.5 ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
-        >
-          <div className="absolute top-0 right-0 p-4 opacity-5 pointer-events-none">
-            <Zap className="w-20 h-20 text-emerald-400 animate-pulse" />
-          </div>
-          <div>
-            <h3 className="text-xs font-black text-slate-400 uppercase tracking-widest">
-              Ramalan Arus Kas
-            </h3>
-            <p className="text-[7px] font-bold text-slate-500 uppercase tracking-widest mt-0.5">
-              Monthly Cashflow Forecast
-            </p>
-            <div className="flex items-center gap-2.5 mt-4">
-              <h2 className="text-2xl font-black tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-slate-200">
-                <AnimatedNumber value={forecast.val} formatter={formatRp} />
-              </h2>
-              <span className={`text-[8px] font-black bg-emerald-500/20 text-emerald-400 border border-emerald-500/10 px-2.5 py-0.5 rounded-full uppercase tracking-widest`}>
+        {/* ⑤ Panel operasional */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+          {/* Kesehatan keuangan */}
+          <motion.section variants={rise} {...inView} whileHover={{ y: -3 }} className={`${panel} group/section p-5 sm:p-6`}>
+            <SectionTitle
+              icon={HeartPulse}
+              title="Kesehatan keuangan"
+              help="Skor mulai dari 50, ditambah rasio menabung (maks. +30), dikurangi beban hutang bulanan ÷ pemasukan × 50 (maks. −25). Rentang 10–100."
+            />
+            <div className="flex items-center gap-5">
+              <Ring value={hideNumbers ? 0 : health.score} color={accents[health.tone]}>
+                <span className="text-2xl font-semibold tabular-nums text-slate-900">
+                  <CountUp value={health.score} format={(v) => (hideNumbers ? "••" : String(v))} />
+                </span>
+                <span className="text-[10px] uppercase tracking-wider text-slate-400">skor</span>
+              </Ring>
+              <div className="min-w-0 flex-1">
+                <span
+                  className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                    health.tone === "emerald"
+                      ? "bg-emerald-50 text-emerald-700"
+                      : health.tone === "sky"
+                        ? "bg-sky-50 text-sky-700"
+                        : "bg-amber-50 text-amber-700"
+                  }`}
+                >
+                  {health.badge}
+                </span>
+                <p className="mt-2 text-xs leading-relaxed text-slate-500">{health.tip}</p>
+              </div>
+            </div>
+            <div className="mt-4">
+              <StatList>
+                <StatRow label="Rasio hutang bulanan" value={pct(health.dti)} tone={health.dti > 40 ? "text-rose-600" : "text-slate-900"} />
+                <StatRow
+                  label="Rasio menabung"
+                  value={`${pct(stats.savingRate)} · ${stats.savingRate >= 20 ? "ideal" : "di bawah 20%"}`}
+                  tone={stats.savingRate >= 20 ? "text-emerald-700" : "text-rose-600"}
+                />
+              </StatList>
+            </div>
+          </motion.section>
+
+          {/* Ramalan arus kas */}
+          <motion.section
+            variants={rise}
+            {...inView}
+            whileHover={{ y: -3 }}
+            className="relative min-w-0 overflow-hidden rounded-2xl bg-gradient-to-br from-slate-950 to-slate-800 p-5 text-white shadow-sm sm:p-6"
+          >
+            <motion.div
+              aria-hidden="true"
+              className="pointer-events-none absolute -right-6 -top-6 text-emerald-300/10"
+              animate={{ rotate: [0, 8, 0] }}
+              transition={{ duration: 6, repeat: Infinity, ease: "easeInOut" }}
+            >
+              <Zap className="size-28" />
+            </motion.div>
+            <div className="relative flex items-center gap-1">
+              <h2 className="text-sm font-semibold">Ramalan arus kas</h2>
+              <Help label="Ramalan arus kas" tone="dark">
+                Untuk bulan berjalan: pemasukan + reimburse kantor − (rata-rata pengeluaran harian sejauh ini × jumlah hari dalam bulan). Untuk bulan
+                lain: arus kas aktual.
+              </Help>
+            </div>
+            <p className="relative mt-0.5 text-xs text-white/50">{forecast.projected ? "Proyeksi sampai akhir bulan" : "Hasil akhir periode"}</p>
+            <div className="relative mt-5 flex flex-wrap items-center gap-3">
+              <p className="text-3xl font-semibold tracking-tight tabular-nums">
+                <CountUp value={forecast.val} format={formatRp} />
+              </p>
+              <span
+                className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                  forecast.val >= 0 ? "bg-emerald-400/15 text-emerald-200" : "bg-rose-400/15 text-rose-200"
+                }`}
+              >
                 {forecast.val >= 0 ? "Surplus" : "Defisit"}
               </span>
             </div>
-            <p className="text-xs text-slate-300 leading-relaxed font-semibold mt-3">
-              {forecast.desc}
-            </p>
-          </div>
-          <div className="w-full bg-slate-800 rounded-full h-1.5 overflow-hidden">
-            <div
-              className="bg-emerald-500 h-full transition-all duration-1000 ease-out"
-              style={{ width: `${Math.max(10, Math.min(100, renderedSavingRate))}%` }}
-            />
-          </div>
-        </div>
-
-        {/* Alokasi Terbesar (Sleek Clean Card with cyan top stripe) */}
-        <div
-          style={{ transitionDelay: "360ms" }}
-          className={`bg-white backdrop-blur-md rounded-2xl p-6 border border-slate-100/80 border-t-2 border-t-cyan-400 shadow-sm flex flex-col justify-between min-h-[220px] transition-all duration-700 ease-out transform hover:shadow-md hover:border-slate-200/85 hover:-translate-y-0.5 ${
-            animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-          }`}
-        >
-          <div>
-            <h3 className="text-sm font-black text-slate-800 uppercase tracking-wider mb-4 pb-2 border-b border-slate-100/50">
-              Alokasi Terbesar
-            </h3>
-
-            <div className="space-y-4">
-              {topCategories.length === 0 ? (
-                <p className="text-xs text-slate-400 text-center py-6 italic">
-                  Belum ada data pengeluaran dicatat.
-                </p>
-              ) : (
-                topCategories.map((cat, i) => {
-                  const colors = [
-                    "bg-gradient-to-r from-emerald-500 to-emerald-400",
-                    "bg-gradient-to-r from-cyan-500 to-cyan-400",
-                    "bg-gradient-to-r from-sky-500 to-sky-400"
-                  ];
-                  const pct = stats.expense > 0 ? Math.round((cat.amount / stats.expense) * 100) : 0;
-                  return (
-                    <div key={cat.name} className="space-y-1">
-                      <div className="flex justify-between text-xs font-bold text-slate-700">
-                        <span className="truncate max-w-[150px]">{cat.name}</span>
-                        <span>
-                          {formatRp(cat.amount)} ({pct}%)
-                        </span>
-                      </div>
-                      <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className={`h-full ${colors[i] || "bg-slate-400"} rounded-full transition-all duration-1000 ease-out`}
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </div>
-                  );
-                })
-              )}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Penggunaan Budget: total + kategori paling kritis */}
-      <div
-        style={{ transitionDelay: "400ms" }}
-        className={`bg-white rounded-2xl p-5 border border-slate-100/80 shadow-sm transition-all duration-700 ease-out transform hover:border-slate-200/80 hover:shadow-md ${
-          animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-        }`}
-      >
-        <div className="flex justify-between items-start gap-3">
-          <div>
-            <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Penggunaan Budget</span>
-            <p className="text-[10px] text-slate-400 font-semibold mt-0.5 capitalize">{formatMonthLabel(periodString)}</p>
-          </div>
-          <button
-            onClick={() => onSwitchTab("budget")}
-            className="text-[10px] text-emerald-600 font-extrabold hover:underline cursor-pointer shrink-0"
-          >
-            {hasBudget ? "Lihat semua →" : "Atur budget →"}
-          </button>
-        </div>
-
-        {!hasBudget ? (
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-4">
-            <div>
-              <p className="text-xs font-bold text-slate-700">Belum ada budget untuk bulan ini</p>
-              <p className="text-[10px] text-slate-400 mt-0.5">
-                Pasang limit per kategori supaya pengeluaran bisa dipantau di sini.
-              </p>
-            </div>
-            <button
-              onClick={() => onSwitchTab("budget")}
-              className="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-[11px] font-bold shadow-sm shrink-0"
-            >
-              Atur Budget
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="mt-3 flex items-end justify-between gap-3">
-              <p className="text-lg font-black text-slate-900 tabular-nums">
-                <AnimatedNumber value={budgetStats.totalSpentInBudgets} formatter={formatRp} />
-                <span className="text-xs font-bold text-slate-400"> / {formatRp(budgetStats.totalAllocated)}</span>
-              </p>
-              <span className={`text-sm font-black ${budgetUsagePercentage >= 90 ? "text-rose-500" : "text-slate-900"}`}>
-                <AnimatedNumber value={budgetUsagePercentage} formatter={(val) => `${Math.round(val)}%`} />
-              </span>
-            </div>
-            <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2">
-              <div
-                className={`h-full rounded-full transition-all duration-1000 ease-out ${
-                  budgetUsagePercentage >= 90 ? "bg-rose-500" : budgetUsagePercentage >= 75 ? "bg-amber-500" : "bg-emerald-500"
-                }`}
-                style={{ width: `${Math.min(100, renderedBudgetPct)}%` }}
+            <p className="relative mt-3 text-xs leading-relaxed text-white/70">{forecast.desc}</p>
+            <div className="relative mt-5">
+              <div className="mb-1.5 flex justify-between text-[10px] text-white/50">
+                <span>Sisa dari pemasukan</span>
+                <span className="font-semibold text-white/80">
+                  {stats.income <= 0 ? "—" : forecast.pct < -100 ? "minus > 100%" : pct(forecast.pct)}
+                </span>
+              </div>
+              <Bar
+                value={barValue(clampPct(forecast.pct))}
+                color={forecast.val >= 0 ? "#6ee7b7" : "#fda4af"}
+                track="bg-white/10"
+                delay={0.3}
               />
             </div>
+          </motion.section>
 
-            <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3">
-              {criticalBudgets.map((g) => {
-                const pct = g.limit > 0 ? (g.spent / g.limit) * 100 : 0;
-                const status = getBudgetStatus(g.spent, g.limit);
-                const color = getCategoryColor(g.rootName);
-                const bar = status === "over" ? "bg-rose-500" : status === "warning" ? "bg-amber-500" : "bg-emerald-500";
-                const badge =
-                  status === "over"
-                    ? "text-rose-600 bg-rose-50"
-                    : status === "warning"
-                    ? "text-amber-700 bg-amber-50"
-                    : "text-emerald-700 bg-emerald-50";
-                return (
-                  <div key={g.rootId} className="flex items-center gap-2.5">
-                    <span className={`w-7 h-7 rounded-lg ${color.chip} ring-1 inline-flex items-center justify-center shrink-0`}>
-                      <CategoryIcon name={g.rootName} className="w-3.5 h-3.5" />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-700 truncate">{g.rootName}</span>
-                        <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-md ${badge}`}>
-                          {Math.round(pct)}% · {BUDGET_STATUS_LABEL[status]}
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1">
-                        <div className={`h-full ${bar} rounded-full`} style={{ width: `${Math.min(100, pct)}%` }} />
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </>
-        )}
-      </div>
-
-      {/* Smart Financial Advisor: beberapa insight otomatis dari data */}
-      <div
-        style={{ transitionDelay: "440ms" }}
-        className={`bg-emerald-50/40 border border-emerald-100/60 rounded-2xl p-5 shadow-sm flex items-start gap-4 transition-all duration-700 ease-out transform hover:shadow-md ${
-          animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-        }`}
-      >
-        <div className="p-2.5 bg-emerald-600 text-white rounded-xl shadow-md shadow-emerald-600/10 shrink-0">
-          <Zap className="w-4 h-4" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex justify-between items-center">
-            <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">Smart Financial Advisor</h4>
-            <span className="text-[8px] bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider">
-              {insights.length} insight
-            </span>
-          </div>
-          <ul className="mt-2 space-y-1.5">
-            {insights.map((ins, i) => (
-              <li key={i} className="flex items-start gap-2 text-xs text-slate-700 font-semibold leading-relaxed">
-                <span
-                  className={`mt-1.5 w-1.5 h-1.5 rounded-full shrink-0 ${
-                    ins.tone === "danger"
-                      ? "bg-rose-500"
-                      : ins.tone === "warning"
-                      ? "bg-amber-500"
-                      : ins.tone === "success"
-                      ? "bg-emerald-500"
-                      : "bg-sky-500"
-                  }`}
+          {/* Penggunaan budget */}
+          <motion.section
+            variants={rise}
+            {...inView}
+            whileHover={{ y: -3 }}
+            className={`${panel} group/section p-5 sm:p-6 md:col-span-2 xl:col-span-1`}
+          >
+            <SectionTitle
+              icon={PiggyBank}
+              title="Penggunaan budget"
+              subtitle={<span className="capitalize">{formatMonthLabel(periodString)}</span>}
+              help="Pengeluaran di kategori yang punya budget dibanding total limitnya. Daftar di bawah = kategori dengan persentase terpakai tertinggi."
+              action={<DetailButton onClick={() => onSwitchTab("budget")}>{hasBudget ? "Semua" : "Atur"}</DetailButton>}
+            />
+            {!hasBudget ? (
+              <Empty>Belum ada budget bulan ini. Pasang limit per kategori supaya pengeluaran bisa dipantau di sini.</Empty>
+            ) : (
+              <>
+                <div className="flex items-end justify-between gap-3">
+                  <p className="text-lg font-semibold tabular-nums text-slate-900">
+                    <CountUp value={budgetUsage.totalSpent} format={formatRp} />
+                    <span className="text-xs font-medium text-slate-400"> / {formatRp(budgetUsage.totalLimit)}</span>
+                  </p>
+                  <span className={`text-sm font-semibold ${budgetUsagePercentage >= 90 ? "text-rose-600" : "text-slate-900"}`}>
+                    {pct(budgetUsagePercentage)}
+                  </span>
+                </div>
+                <Bar
+                  className="mt-2 h-2"
+                  value={barValue(budgetUsagePercentage)}
+                  color={budgetUsagePercentage >= 90 ? accents.rose : budgetUsagePercentage >= 75 ? accents.amber : accents.emerald}
                 />
-                <span>{ins.text}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
-      {/* Bottom KPI & Tracking Section (Without Transaksi Terakhir, Perfectly Balanced) */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Left Column: Asset & Portfolio Summary */}
-        <div className="space-y-4">
-          {/* Kekayaan Bersih */}
-          <div
-            style={{ transitionDelay: "480ms" }}
-            className={`bg-white backdrop-blur-md rounded-2xl p-5 border border-slate-100/80 shadow-sm flex flex-col justify-between min-h-[125px] relative overflow-hidden group transition-all duration-700 ease-out transform hover:shadow-md hover:border-slate-200/80 hover:-translate-y-0.5 ${
-              animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-            }`}
-          >
-            <div className="absolute right-0 top-0 w-24 h-24 bg-gradient-to-bl from-emerald-50/50 to-transparent rounded-bl-full pointer-events-none transition-all group-hover:scale-110" />
-            <div>
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" /> Kekayaan Bersih
-              </span>
-              <h3 className="text-2xl font-black text-slate-800 tracking-tight mt-2">
-                <AnimatedNumber value={bankStats.netWorth} formatter={formatRp} />
-              </h3>
-              <p className="text-[10px] text-slate-400 mt-2.5 leading-relaxed font-semibold">
-                Formulasi: Saldo + Deposito ({formatRp(bankStats.activeDeposits)}) + Kripto ({formatRp(bankStats.activeCryptos)}) &minus; Paylater/CC ({formatRp(bankStats.cardDebt)}) &minus; Sisa Cicilan ({formatRp(bankStats.installmentDebt)})
-              </p>
-            </div>
-          </div>
-
-          {/* Deposito & Kripto in a 2-column grid */}
-          <div className="grid grid-cols-2 gap-4">
-            {/* Deposito */}
-            <div
-              onClick={() => onSwitchTab("portfolio")}
-              style={{ transitionDelay: "520ms" }}
-              className={`bg-white backdrop-blur-md rounded-2xl p-4 border border-slate-100/80 shadow-sm flex items-center justify-between hover:border-emerald-200/80 hover:bg-white hover:shadow-md hover:-translate-y-0.5 transition-all duration-700 ease-out transform cursor-pointer group ${
-                animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-emerald-500/10 text-emerald-600 rounded-xl">
-                  <Percent className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest block">
-                    Deposito
-                  </span>
-                  <span className="text-xs font-black text-slate-700 mt-0.5 block">
-                    <AnimatedNumber value={bankStats.activeDeposits} formatter={formatRp} />
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-600 transition-colors" />
-            </div>
-
-            {/* Kripto */}
-            <div
-              onClick={() => onSwitchTab("portfolio")}
-              style={{ transitionDelay: "560ms" }}
-              className={`bg-white backdrop-blur-md rounded-2xl p-4 border border-slate-100/80 shadow-sm flex items-center justify-between hover:border-amber-200/80 hover:bg-white hover:shadow-md hover:-translate-y-0.5 transition-all duration-700 ease-out transform cursor-pointer group ${
-                animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-amber-500/10 text-amber-600 rounded-xl">
-                  <Coins className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest block">
-                    Kripto
-                  </span>
-                  <span className="text-xs font-black text-slate-700 mt-0.5 block">
-                    <AnimatedNumber value={bankStats.activeCryptos} formatter={formatRp} />
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-amber-500 transition-colors" />
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: E-commerce, Budget & Subscriptions */}
-        <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-4">
-            {/* E-Commerce */}
-            <div
-              onClick={() => onSwitchTab("ecommerce")}
-              style={{ transitionDelay: "600ms" }}
-              className={`bg-white backdrop-blur-md rounded-2xl p-4 border border-slate-100/80 shadow-sm flex items-center justify-between hover:border-orange-200/80 hover:bg-white hover:shadow-md hover:-translate-y-0.5 transition-all duration-700 ease-out transform cursor-pointer group ${
-                animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-orange-500/10 text-orange-600 rounded-xl">
-                  <ShoppingBag className="w-4 h-4" />
-                </div>
-                <div>
-                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest block">
-                    E-Commerce
-                  </span>
-                  <span className="text-xs font-black text-slate-700 mt-0.5 block">
-                    <AnimatedNumber value={ecomMonthlyTotal} formatter={formatRp} />
-                  </span>
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-orange-500 transition-colors" />
-            </div>
-
-            {/* Anggaran Harian: sisa budget dibagi sisa hari */}
-            <div
-              onClick={() => onSwitchTab("budget")}
-              style={{ transitionDelay: "640ms" }}
-              className={`bg-white rounded-2xl p-4 border border-slate-100/80 shadow-sm flex items-center justify-between cursor-pointer group min-h-[76px] transition-all duration-700 ease-out transform hover:shadow-md hover:border-emerald-200/80 hover:-translate-y-0.5 ${
-                animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-              }`}
-            >
-              <div className="flex items-center gap-3 min-w-0">
-                <div className="p-2 bg-emerald-500/10 text-emerald-600 rounded-xl">
-                  <FileText className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <span className="text-[8px] font-bold text-slate-400 uppercase tracking-widest block">Anggaran Harian</span>
-                  {!hasBudget ? (
-                    <span className="text-xs font-black text-emerald-600 mt-0.5 block">Atur budget</span>
-                  ) : daysLeftInPeriod === null ? (
-                    <span className="text-xs font-black text-slate-700 mt-0.5 block">Periode selesai</span>
-                  ) : (
-                    <>
-                      <span className="text-xs font-black text-slate-700 mt-0.5 block truncate">
-                        {formatRp(Math.max(0, Math.floor(sisaBudget / daysLeftInPeriod)))}
-                        <span className="text-[9px] font-bold text-slate-400"> /hari</span>
-                      </span>
-                      <span className="text-[9px] text-slate-400 font-semibold">{daysLeftInPeriod} hari tersisa</span>
-                    </>
-                  )}
-                </div>
-              </div>
-              <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-emerald-600 transition-colors shrink-0" />
-            </div>
-          </div>
-
-          {/* Tagihan: jatuh tempo berikutnya + hitung mundur */}
-          <div
-            style={{ transitionDelay: "680ms" }}
-            className={`bg-white rounded-2xl p-5 border border-slate-100/80 shadow-sm flex flex-col min-h-[125px] transition-all duration-700 ease-out transform hover:shadow-md hover:border-slate-200/80 ${
-              animateCards ? "translate-y-0 opacity-100" : "translate-y-6 opacity-0"
-            }`}
-          >
-            <div className="flex justify-between items-center border-b border-slate-100/70 pb-2">
-              <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest flex items-center gap-1.5">
-                <Calendar className="w-4 h-4 text-emerald-500" /> Tagihan Rutin
-              </span>
-              <div className="flex items-center gap-3">
-                {upcomingBills.length > 0 && (
-                  <span className="text-[9px] font-bold text-slate-500">
-                    ±{formatRp(Math.round(monthlyBillsTotal))}/bln
-                  </span>
-                )}
-                <button
-                  onClick={() => onSwitchTab("subscription")}
-                  className="text-[9px] text-emerald-600 font-extrabold hover:underline cursor-pointer"
-                >
-                  Detail &rarr;
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 flex flex-col justify-center mt-2.5">
-              {upcomingBills.length === 0 ? (
-                <p className="text-center text-xs text-slate-400 font-semibold py-2">Tidak ada tagihan aktif.</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {upcomingBills.slice(0, 3).map((bill) => {
-                    const urgent = bill.daysLeft <= 3;
-                    const soon = bill.daysLeft <= 7;
+                <motion.ul variants={stagger(0.06)} {...inView} className="mt-5 space-y-3.5">
+                  {criticalBudgets.map((g, i) => {
+                    const used = g.limit > 0 ? (g.spent / g.limit) * 100 : 0;
+                    const status = getBudgetStatus(g.spent, g.limit);
+                    const color = getCategoryColor(g.rootName);
+                    const barColor = status === "over" ? accents.rose : status === "warning" ? accents.amber : accents.emerald;
+                    const badge =
+                      status === "over"
+                        ? "text-rose-600 bg-rose-50"
+                        : status === "warning"
+                          ? "text-amber-700 bg-amber-50"
+                          : "text-emerald-700 bg-emerald-50";
                     return (
-                      <div key={bill.id} className="flex justify-between items-center gap-3 text-xs">
-                        <div className="flex items-center gap-2.5 min-w-0">
-                          <div
-                            className={`w-9 h-9 rounded-xl flex flex-col items-center justify-center shrink-0 leading-none ${
-                              urgent ? "bg-rose-50 text-rose-600" : soon ? "bg-amber-50 text-amber-700" : "bg-slate-50 text-slate-600"
-                            }`}
-                          >
-                            <span className="text-[11px] font-black">{bill.next?.getDate()}</span>
-                            <span className="text-[7px] font-bold uppercase">
-                              {bill.next?.toLocaleString("id-ID", { month: "short" })}
+                      <motion.li key={g.rootId} variants={rise} className="flex items-center gap-2.5">
+                        <span className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg ring-1 ${color.chip}`}>
+                          <CategoryIcon name={g.rootName} className="size-4" />
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-xs font-medium text-slate-700">{g.rootName}</span>
+                            <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${badge}`}>
+                              {pct(used)} · {BUDGET_STATUS_LABEL[status]}
                             </span>
                           </div>
-                          <div className="min-w-0">
-                            <p className="font-bold text-slate-700 truncate">{bill.name}</p>
-                            <p
-                              className={`text-[9px] font-bold ${
-                                urgent ? "text-rose-500" : soon ? "text-amber-600" : "text-slate-400"
-                              }`}
-                            >
-                              {bill.daysLeft < 0 ? `Lewat ${Math.abs(bill.daysLeft)} hari` : formatDueLabel(bill.daysLeft)} · {bill.kind}
-                            </p>
-                          </div>
+                          <Bar className="mt-1.5 h-1.5" value={barValue(used)} color={barColor} delay={0.1 + i * 0.06} />
                         </div>
-                        <span className="font-black text-slate-800 shrink-0 tabular-nums">{formatRp(Number(bill.amount))}</span>
-                      </div>
+                      </motion.li>
                     );
                   })}
-                  {upcomingBills.length > 3 && (
-                    <p className="text-[9px] text-slate-400 font-semibold text-right">
-                      +{upcomingBills.length - 3} tagihan lainnya
-                    </p>
-                  )}
-                </div>
-              )}
-            </div>
-          </div>
+                </motion.ul>
+              </>
+            )}
+          </motion.section>
         </div>
+
+        {/* ⑤b Aset & tagihan */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+          <motion.section variants={rise} {...inView} className={`${panel} group/section p-5 sm:p-6`}>
+            <SectionTitle
+              icon={Wallet}
+              title="Aset & kekayaan"
+              subtitle="Posisi saat ini, tidak tergantung bulan"
+              action={<DetailButton onClick={() => onSwitchTab("portfolio")}>Portofolio</DetailButton>}
+            />
+            <StatList>
+              <StatRow label={`Saldo rekening & e-wallet (${banks.length} akun)`} value={formatRp(bankStats.cash)} />
+              <StatRow label="Deposito aktif" value={formatRp(bankStats.activeDeposits)} />
+              <StatRow label="Kripto" value={formatRp(bankStats.activeCryptos)} />
+              <StatRow
+                label="Paylater & kartu kredit"
+                value={bankStats.cardDebt > 0 ? `−${formatRp(bankStats.cardDebt)}` : formatRp(0)}
+                tone={bankStats.cardDebt > 0 ? "text-rose-600" : "text-slate-900"}
+              />
+              <StatRow
+                label="Sisa hutang cicilan"
+                value={bankStats.installmentDebt > 0 ? `−${formatRp(bankStats.installmentDebt)}` : formatRp(0)}
+                tone={bankStats.installmentDebt > 0 ? "text-rose-600" : "text-slate-900"}
+              />
+              <StatRow
+                strong
+                label="Kekayaan bersih"
+                value={<CountUp value={bankStats.netWorth} format={formatRp} />}
+                tone={bankStats.netWorth >= 0 ? "text-emerald-700" : "text-rose-600"}
+              />
+            </StatList>
+          </motion.section>
+
+          <motion.section variants={rise} {...inView} className={`${panel} group/section p-5 sm:p-6`}>
+            <SectionTitle
+              icon={Calendar}
+              title="Tagihan rutin"
+              subtitle={upcomingBills.length > 0 ? `±${formatRp(Math.round(monthlyBillsTotal))} per bulan` : "Langganan & cicilan aktif"}
+              help="Langganan aktif dan cicilan yang belum lunas, diurutkan dari jatuh tempo terdekat. Tagihan tahunan dihitung ÷ 12 untuk estimasi per bulan."
+              action={<DetailButton onClick={() => onSwitchTab("subscription")}>Detail</DetailButton>}
+            />
+            {upcomingBills.length === 0 ? (
+              <Empty>Tidak ada tagihan aktif.</Empty>
+            ) : (
+              <motion.ul variants={stagger(0.08)} {...inView} className="space-y-2">
+                {upcomingBills.slice(0, 4).map((bill) => {
+                  const overdue = bill.daysLeft < 0;
+                  const urgent = bill.daysLeft <= 3;
+                  const soon = bill.daysLeft <= 7;
+                  return (
+                    <motion.li
+                      key={bill.id}
+                      variants={slideIn}
+                      whileHover={{ x: 3 }}
+                      className={`flex items-center justify-between gap-3 rounded-xl border p-2.5 ${
+                        urgent ? "border-rose-200 bg-rose-50/40" : soon ? "border-amber-200 bg-amber-50/40" : "border-slate-100"
+                      }`}
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <div
+                          className={`flex size-11 shrink-0 flex-col items-center justify-center rounded-xl leading-none ${
+                            urgent ? "bg-rose-100 text-rose-700" : soon ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"
+                          }`}
+                        >
+                          <span className="text-sm font-semibold">{bill.next?.getDate()}</span>
+                          <span className="mt-0.5 text-[9px] font-medium uppercase">
+                            {bill.next?.toLocaleString("id-ID", { month: "short" })}
+                          </span>
+                        </div>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-slate-800">{bill.name}</p>
+                          <p className={`mt-0.5 text-[11px] ${urgent ? "text-rose-600" : soon ? "text-amber-700" : "text-slate-400"}`}>
+                            {overdue ? `Lewat ${Math.abs(bill.daysLeft)} hari` : formatDueLabel(bill.daysLeft)} · {bill.kind}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex shrink-0 items-center gap-2">
+                        {soon && <Ping className={urgent ? "bg-rose-400" : "bg-amber-400"} dot={urgent ? "bg-rose-500" : "bg-amber-500"} />}
+                        <span className="text-sm font-semibold tabular-nums text-slate-900">{formatRp(Number(bill.amount))}</span>
+                      </div>
+                    </motion.li>
+                  );
+                })}
+                {upcomingBills.length > 4 && (
+                  <p className="pt-1 text-right text-[11px] text-slate-400">+{upcomingBills.length - 4} tagihan lainnya</p>
+                )}
+              </motion.ul>
+            )}
+          </motion.section>
+        </div>
+
+        {/* ⑥ Footer hint */}
+        <p className="flex items-center justify-center gap-2 pb-2 text-center text-[11px] text-slate-400">
+          <Landmark className="size-3.5" />
+          Ketuk ikon (i) untuk melihat cara hitung. Ikon mata di menu menyembunyikan semua nominal.
+        </p>
       </div>
-    </div>
+    </MotionConfig>
   );
 }

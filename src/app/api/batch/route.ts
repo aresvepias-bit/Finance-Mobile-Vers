@@ -69,6 +69,7 @@ export async function GET() {
       bankId: t.bankId,
       bankName: t.bank.name,
       discount: Number(t.discount),
+      reimbursable: t.reimbursable,
     }));
 
     // 4. Fetch fixed costs

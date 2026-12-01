@@ -3,6 +3,7 @@
 import React, { useState, useMemo } from "react";
 import { useAppState, useWalletScope } from "@/hooks/useAppState";
 import { WalletSwitcher } from "./ui/WalletSwitcher";
+import { isReimburseTransaction } from "@/lib/categories";
 import {
   TrendingUp,
   TrendingDown,
@@ -61,6 +62,7 @@ export function ReportView() {
   // Aggregate Category Data
   const reportData = useMemo(() => {
     let totalIncome = 0;
+    let totalReimburse = 0;
     let totalExpense = 0;
 
     const incomeGroups: Record<string, { name: string; amount: number; txs: any[] }> = {};
@@ -70,7 +72,10 @@ export function ReportView() {
       const amt = Number(t.amount) || 0;
       const catName = t.categoryName || t.category || "Lainnya";
 
-      if (t.type === "income") {
+      if (isReimburseTransaction(t)) {
+        // Reimburse kantor: tetap uang masuk, tapi bukan penghasilan
+        totalReimburse += amt;
+      } else if (t.type === "income") {
         totalIncome += amt;
         if (!incomeGroups[catName]) {
           incomeGroups[catName] = { name: catName, amount: 0, txs: [] };
@@ -104,11 +109,12 @@ export function ReportView() {
       })
       .sort((a, b) => b.amount - a.amount);
 
-    const netCashFlow = totalIncome - totalExpense;
+    const netCashFlow = totalIncome + totalReimburse - totalExpense;
     const savingRate = totalIncome > 0 ? Math.round((netCashFlow / totalIncome) * 100) : 0;
 
     return {
       totalIncome,
+      totalReimburse,
       totalExpense,
       netCashFlow,
       savingRate,
@@ -203,6 +209,9 @@ export function ReportView() {
               Total Pemasukan
             </span>
             <h3 className="text-xl font-black text-slate-900">{formatRp(reportData.totalIncome)}</h3>
+            {reportData.totalReimburse > 0 && (
+              <p className="text-[10px] font-bold text-emerald-600">+ Reimburse kantor {formatRp(reportData.totalReimburse)}</p>
+            )}
           </div>
           <div className="p-3 bg-emerald-50 rounded-xl text-emerald-600">
             <TrendingUp className="w-5 h-5" />

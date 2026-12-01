@@ -80,6 +80,7 @@ model Transaction {
   bankId         String   @map("bank_id")
   bank           Bank     @relation(fields: [bankId], references: [id], onDelete: Cascade)
   discount       Decimal  @default(0) @db.Decimal(15, 2)
+  reimbursable   Boolean  @default(false) // pengeluaran yang ditanggung reimburse kantor
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 

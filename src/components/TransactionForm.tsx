@@ -5,6 +5,7 @@ import { useAppState } from "@/hooks/useAppState";
 import { Modal } from "./ui/Modal";
 import { DatePicker } from "./ui/DatePicker";
 import { CategorySelect } from "./ui/CategorySelect";
+import { CategoryIcon } from "./ui/categoryVisuals";
 import {
   Plus,
   Trash2,
@@ -12,8 +13,8 @@ import {
   ArrowRightLeft,
   Calendar,
   AlertCircle,
-  FileText,
   Percent,
+  Briefcase,
 } from "lucide-react";
 
 export function TransactionForm() {
@@ -32,11 +33,18 @@ export function TransactionForm() {
 
   const [activeSubTab, setActiveSubTab] = useState<"expense" | "income" | "transfer">("expense");
 
-  // Filter bulan untuk riwayat transaksi
+  // Draft filters are only applied after clicking Proses.
+  const [historyMode, setHistoryMode] = useState<"daily" | "monthly">("monthly");
+  const [filterDate, setFilterDate] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  });
   const [filterMonth, setFilterMonth] = useState(() => {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
   });
+  const [processedFilter, setProcessedFilter] = useState<{ mode: "daily" | "monthly"; value: string } | null>(null);
+  const historyValue = historyMode === "daily" ? filterDate : filterMonth;
 
   // States form regular
   const [amount, setAmount] = useState("");
@@ -45,12 +53,14 @@ export function TransactionForm() {
   const [bankId, setBankId] = useState("");
   const [categorySelect, setCategorySelect] = useState("");
   const [discount, setDiscount] = useState("");
+  const [reimbursable, setReimbursable] = useState(false);
   const [transferToBankId, setTransferToBankId] = useState("");
 
   // States fast log templates
   const [quickQty, setQuickQty] = useState<Record<string, number>>({});
   const [quickBankId, setQuickBankId] = useState("");
   const [quickDate, setQuickDate] = useState(() => new Date().toISOString().split("T")[0]);
+  const [quickReimbursable, setQuickReimbursable] = useState(false);
 
   // States edit modal
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -61,6 +71,7 @@ export function TransactionForm() {
   const [editBankId, setEditBankId] = useState("");
   const [editCategorySelect, setEditCategorySelect] = useState("");
   const [editDiscount, setEditDiscount] = useState("");
+  const [editReimbursable, setEditReimbursable] = useState(false);
 
 
   // Helper parsing numeric input
@@ -80,9 +91,12 @@ export function TransactionForm() {
     setCategorySelect("");
   };
 
-  // Filter & group transactions by date for selected month
+  // Filter & group transactions for the submitted period.
   const filteredTransactionsGrouped = useMemo(() => {
-    const list = transactions.filter((t) => t.date && t.date.slice(0, 7) === filterMonth);
+    if (!processedFilter) return [];
+    const list = transactions.filter((t) =>
+      t.date && t.date.slice(0, processedFilter.mode === "daily" ? 10 : 7) === processedFilter.value
+    );
 
     // Group by date
     const grouped: Record<string, { items: any[]; total: number }> = {};
@@ -105,7 +119,7 @@ export function TransactionForm() {
         items: grouped[dateStr].items,
         total: grouped[dateStr].total,
       }));
-  }, [transactions, filterMonth]);
+  }, [transactions, processedFilter]);
 
   // Submit regular transaction
   const handleSubmit = async (e: React.FormEvent) => {
@@ -147,6 +161,7 @@ export function TransactionForm() {
       }
       payload.categoryId = categorySelect;
       payload.discount = cleanNumber(discount);
+      if (activeSubTab === "expense") payload.reimbursable = reimbursable;
     }
 
     const res = await addTransaction(payload);
@@ -154,6 +169,7 @@ export function TransactionForm() {
       setAmount("");
       setDescription("");
       setDiscount("");
+      setReimbursable(false);
       showAlert("Transaksi berhasil dicatat!", "success");
     } else {
       showAlert(res.message || "Gagal mencatat transaksi.", "error");
@@ -202,11 +218,13 @@ export function TransactionForm() {
         description: item.fc.name + suffix,
         bankId: quickBankId,
         categoryId: item.fc.subCategoryId || item.fc.categoryId,
+        reimbursable: quickReimbursable,
       });
     }
 
     // Reset Counters
     setQuickQty({});
+    setQuickReimbursable(false);
     showAlert("Semua transaksi cepat berhasil dicatat!", "success");
   };
 
@@ -218,6 +236,7 @@ export function TransactionForm() {
     setEditDescription(tx.description);
     setEditBankId(tx.bankId);
     setEditDiscount(tx.discount ? new Intl.NumberFormat("id-ID").format(tx.discount) : "");
+    setEditReimbursable(!!tx.reimbursable);
 
     setEditCategorySelect(tx.subCategoryId || tx.categoryId || "");
 
@@ -245,6 +264,7 @@ export function TransactionForm() {
 
     payload.categoryId = editCategorySelect;
     payload.discount = cleanNumber(editDiscount);
+    if (editTx.type === "expense") payload.reimbursable = editReimbursable;
 
     const res = await updateTransaction(payload);
     if (res.status === "success") {
@@ -371,6 +391,11 @@ export function TransactionForm() {
                   onChange={setCategorySelect}
                 />
               </div>
+            )}
+
+            {/* Ditanggung reimburse kantor (hanya pengeluaran) */}
+            {activeSubTab === "expense" && (
+              <ReimbursableCheckbox checked={reimbursable} onChange={setReimbursable} />
             )}
 
             {/* Bank Accounts */}
@@ -522,6 +547,8 @@ export function TransactionForm() {
                 ))}
               </div>
 
+              <ReimbursableCheckbox checked={quickReimbursable} onChange={setQuickReimbursable} />
+
               <button
                 type="submit"
                 className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs shadow-md shadow-amber-200/50 transition-all"
@@ -534,36 +561,76 @@ export function TransactionForm() {
       </div>
 
       {/* History column */}
-      <div className="lg:col-span-2 space-y-6">
+      <div className="lg:col-span-2 min-w-0 space-y-6">
         {/* Transactions log list */}
-        <div className="bg-white rounded-2xl p-6 border border-slate-100 shadow-sm space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+        <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-sm space-y-5">
+          <div className="flex flex-col gap-4">
             <div>
               <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
                 Riwayat Transaksi
               </h3>
-              <p className="text-[10px] text-slate-400 mt-0.5">Daftar transaksi yang tercatat</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">Pilih tanggal atau bulan, lalu klik Proses untuk melihat riwayat.</p>
             </div>
-            {/* Filter Month */}
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
-                Bulan:
-              </span>
+            {/* History period filters */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (historyValue) setProcessedFilter({ mode: historyMode, value: historyValue });
+              }}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <div className="flex gap-1 rounded-xl bg-slate-100 p-1" role="group" aria-label="Periode riwayat">
+                {(["daily", "monthly"] as const).map((mode) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    aria-pressed={historyMode === mode}
+                    onClick={() => {
+                      setHistoryMode(mode);
+                      setProcessedFilter(null);
+                    }}
+                    className={`rounded-lg px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-emerald-600 ${historyMode === mode ? "bg-white text-emerald-700 shadow-sm" : "text-slate-500 hover:text-slate-800"}`}
+                  >
+                    {mode === "daily" ? "Harian" : "Bulanan"}
+                  </button>
+                ))}
+              </div>
+              <label htmlFor="history-period" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                {historyMode === "daily" ? "Tanggal:" : "Bulan:"}
+              </label>
               <input
-                type="month"
-                value={filterMonth}
-                onChange={(e) => setFilterMonth(e.target.value)}
+                id="history-period"
+                type={historyMode === "daily" ? "date" : "month"}
+                required
+                value={historyValue}
+                onChange={(e) => {
+                  if (historyMode === "daily") setFilterDate(e.target.value);
+                  else setFilterMonth(e.target.value);
+                  setProcessedFilter(null);
+                }}
                 className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-bold text-slate-600 bg-white outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer shadow-sm"
               />
-            </div>
+              <button
+                type="submit"
+                disabled={!historyValue}
+                className="rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                Proses
+              </button>
+            </form>
           </div>
 
-          <div className="space-y-6 max-h-[600px] overflow-y-auto pr-1">
-            {filteredTransactionsGrouped.length === 0 ? (
+          <div className="custom-scrollbar space-y-5 max-h-[680px] overflow-y-auto pr-2 [scrollbar-gutter:stable]" role="region" aria-label="Daftar riwayat transaksi" tabIndex={0}>
+            {!processedFilter ? (
+              <div className="text-center py-10 border border-dashed border-slate-200 rounded-xl">
+                <Calendar className="w-7 h-7 text-slate-300 mx-auto mb-2" />
+                <p className="text-xs text-slate-500">Klik Proses untuk menampilkan riwayat {historyMode === "daily" ? "tanggal" : "bulan"} yang dipilih.</p>
+              </div>
+            ) : filteredTransactionsGrouped.length === 0 ? (
               <div className="text-center py-12 border-2 border-dashed border-slate-100 rounded-2xl">
                 <AlertCircle className="w-8 h-8 text-slate-300 mx-auto mb-2" />
                 <p className="text-xs text-slate-400 font-semibold">
-                  Belum ada transaksi dicatat untuk bulan ini.
+                  Belum ada transaksi dicatat untuk {processedFilter.mode === "daily" ? "tanggal" : "bulan"} yang dipilih.
                 </p>
               </div>
             ) : (
@@ -576,19 +643,23 @@ export function TransactionForm() {
                   year: "numeric",
                 });
                 return (
-                  <div key={group.date} className="space-y-2">
+                  <section key={group.date} aria-label={dayLabel}>
                     {/* Group Header */}
-                    <div className="flex items-center justify-between bg-slate-50 border border-slate-100 px-3 py-2 rounded-xl">
-                      <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                        {dayLabel}
-                      </span>
-                      <span className="text-xs font-black text-rose-500">
-                        {group.total > 0 ? `-${formatRp(group.total)}` : "Rp 0"}
-                      </span>
+                    <div className="sticky top-0 z-10 flex flex-wrap items-center justify-between gap-2 bg-slate-50 px-3 py-2.5 rounded-lg border border-slate-100">
+                      <div>
+                        <h4 className="text-xs font-semibold text-slate-700">{dayLabel}</h4>
+                        <p className="text-[10px] text-slate-500 mt-0.5">{group.items.length} transaksi</p>
+                      </div>
+                      <div className="text-right">
+                        <p className="text-[9px] text-slate-500 mb-0.5">Pengeluaran</p>
+                        <p className="text-xs font-semibold text-slate-700 tabular-nums whitespace-nowrap">
+                          {formatRp(group.total)}
+                        </p>
+                      </div>
                     </div>
 
                     {/* Group Items */}
-                    <div className="space-y-2">
+                    <div className="divide-y divide-slate-100">
                       {group.items.map((tx) => {
                         const isInc = tx.type === "income";
                         const isTransfer =
@@ -597,18 +668,18 @@ export function TransactionForm() {
                         const amtColor = isTransfer
                           ? "text-slate-600"
                           : isInc
-                          ? "text-slate-900"
+                          ? "text-emerald-600"
                           : "text-rose-600";
                         const sign = isTransfer ? "" : isInc ? "+" : "-";
 
                         return (
                           <div
                             key={tx.id}
-                            className="flex justify-between items-center p-3 rounded-xl border border-slate-100 hover:bg-slate-50 transition-colors group relative"
+                            className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-2 py-3 sm:px-3 hover:bg-slate-50/70 transition-colors"
                           >
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-start gap-2.5 min-w-0">
                               <div
-                                className={`p-2 rounded-lg ${
+                                className={`hidden sm:block shrink-0 p-2 rounded-lg ${
                                   isTransfer
                                     ? "bg-slate-100 text-slate-600"
                                     : isInc
@@ -616,48 +687,57 @@ export function TransactionForm() {
                                     : "bg-rose-100 text-rose-600"
                                 }`}
                               >
-                                <FileText className="w-4 h-4" />
+                                <CategoryIcon name={tx.categoryName || "Transaksi"} className="w-4 h-4" />
                               </div>
-                              <div>
-                                <p className="text-xs font-bold text-slate-800 flex flex-wrap items-center gap-1.5">
-                                  {tx.categoryName}
-                                  {tx.subCategoryName && (
-                                    <span className="text-[9px] text-slate-400 font-semibold">
-                                      &bull; {tx.subCategoryName}
-                                    </span>
-                                  )}
-                                  <span className="text-[8px] bg-slate-100 text-slate-500 px-1.5 py-0.5 rounded border border-slate-200">
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-slate-800 break-words">
+                                  {tx.subCategoryName || tx.categoryName || "Transaksi"}
+                                </p>
+                                <p className="text-[10px] text-slate-500 mt-1 break-words">
+                                  {tx.description || tx.categoryName}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mt-1.5 text-[10px] text-slate-500">
+                                  {tx.subCategoryName && <span>{tx.categoryName}</span>}
+                                  <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
                                     {tx.bankName}
                                   </span>
+                                  {tx.reimbursable && (
+                                    <span className="text-[8px] bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded border border-sky-100 font-bold flex items-center gap-0.5">
+                                      <Briefcase className="w-2.5 h-2.5" /> Ditanggung kantor
+                                    </span>
+                                  )}
                                   {tx.discount > 0 && (
                                     <span className="text-[8px] bg-emerald-50 text-emerald-600 px-1.5 py-0.5 rounded border border-emerald-100 font-bold flex items-center gap-0.5">
                                       <Percent className="w-2.5 h-2.5" /> Hemat {formatRp(tx.discount)}
                                     </span>
                                   )}
-                                </p>
-                                <p className="text-[10px] text-slate-400 mt-1 truncate max-w-[200px] sm:max-w-xs">
-                                  {tx.description || "-"}
-                                </p>
+                                </div>
                               </div>
                             </div>
 
-                            <div className="flex items-center gap-3 shrink-0">
-                              <span className={`text-xs font-black ${amtColor}`}>
+                            <div className="flex flex-col items-end gap-1 shrink-0">
+                              <span className={`text-xs font-bold tabular-nums whitespace-nowrap ${amtColor}`}>
                                 {sign}
                                 {formatRp(tx.amount)}
                               </span>
 
                               {/* Edit/Delete Actions */}
-                              <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="flex items-center gap-1">
                                 <button
+                                  type="button"
+                                  aria-label={`Edit transaksi ${tx.description || tx.subCategoryName || tx.categoryName}`}
+                                  title="Edit transaksi"
                                   onClick={() => handleEditClick(tx)}
-                                  className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-emerald-600"
+                                  className="p-2 hover:bg-slate-100 rounded-lg text-slate-400 hover:text-emerald-600 focus-visible:outline-2 focus-visible:outline-emerald-600"
                                 >
                                   <Edit2 className="w-3.5 h-3.5" />
                                 </button>
                                 <button
+                                  type="button"
+                                  aria-label={`Hapus transaksi ${tx.description || tx.subCategoryName || tx.categoryName}`}
+                                  title="Hapus transaksi"
                                   onClick={() => handleDeleteClick(tx.id)}
-                                  className="p-1 hover:bg-slate-100 rounded text-slate-400 hover:text-rose-600"
+                                  className="p-2 hover:bg-rose-50 rounded-lg text-slate-400 hover:text-rose-600 focus-visible:outline-2 focus-visible:outline-rose-600"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -667,7 +747,7 @@ export function TransactionForm() {
                         );
                       })}
                     </div>
-                  </div>
+                  </section>
                 );
               })
             )}
@@ -746,6 +826,11 @@ export function TransactionForm() {
                 </div>
               )}
 
+            {editTx.type === "expense" &&
+              editTx.categoryName !== "Transfer Keluar" && (
+                <ReimbursableCheckbox checked={editReimbursable} onChange={setEditReimbursable} />
+              )}
+
             {/* Bank Account */}
             <div>
               <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
@@ -800,5 +885,31 @@ export function TransactionForm() {
         )}
       </Modal>
     </div>
+  );
+}
+
+/** Centang "ditanggung reimburse kantor" untuk pengeluaran transport/makan kerja. */
+function ReimbursableCheckbox({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <label
+      className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
+        checked ? "border-sky-200 bg-sky-50/70" : "border-slate-200 bg-white hover:border-slate-300"
+      }`}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-0.5 size-4 shrink-0 accent-sky-600"
+      />
+      <span className="min-w-0">
+        <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+          <Briefcase className="w-3.5 h-3.5 text-sky-600" /> Ditanggung reimburse kantor
+        </span>
+        <span className="mt-0.5 block text-[10px] leading-relaxed text-slate-500">
+          Centang untuk transport/makan kerja. Makan atau jajan pribadi biarkan kosong.
+        </span>
+      </span>
+    </label>
   );
 }
