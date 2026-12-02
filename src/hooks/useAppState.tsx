@@ -39,7 +39,7 @@ export interface AppState {
   subscriptions: any[];
   installments: InstallmentRecord[];
   pockets: PocketRecord[];
-  settings: { incomePlan?: IncomePlan; defaultBankId?: string };
+  settings: { incomePlan?: IncomePlan; defaultBankId?: string; reimburseLimit?: number };
   budgets: any[];
   loading: boolean;
   syncing: boolean;
@@ -98,6 +98,7 @@ interface AppStateContextType extends AppState {
   addSubscription: (data: any) => Promise<ApiResult>;
 
   saveSetting: (key: string, value: unknown) => Promise<ApiResult>;
+  importGojek: (rows: Record<string, unknown>[]) => Promise<ApiResult>;
   savePocket: (data: Record<string, unknown>) => Promise<ApiResult>;
   deletePocket: (id: string) => Promise<ApiResult>;
   addPocketEntry: (data: { pocketId: string; type: "deposit" | "withdraw"; amount: number; date?: string; note?: string }) => Promise<ApiResult>;
@@ -486,6 +487,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     executeMutation(() => apiService.addSubscription(data));
 
   const saveSetting = (key: string, value: unknown) => executeMutation(() => apiService.saveSetting(key, value));
+  const importGojek = (rows: Record<string, unknown>[]) => executeMutation(() => apiService.importGojek(rows));
 
   // Pocket (pos alokasi) mutations
   const savePocket = (data: Record<string, unknown>) => executeMutation(() => apiService.savePocket(data));
@@ -559,6 +561,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         deleteInventoryItem,
         addSubscription,
         saveSetting,
+        importGojek,
         savePocket,
         deletePocket,
         addPocketEntry,

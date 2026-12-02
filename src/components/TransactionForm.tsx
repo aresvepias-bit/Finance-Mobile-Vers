@@ -6,6 +6,7 @@ import { Modal } from "./ui/Modal";
 import { DatePicker } from "./ui/DatePicker";
 import { CategorySelect } from "./ui/CategorySelect";
 import { CategoryIcon } from "./ui/categoryVisuals";
+import { computeReimburseCoverage } from "@/lib/reimburse";
 import {
   Plus,
   Trash2,
@@ -31,6 +32,12 @@ export function TransactionForm() {
     formatRp,
     settings,
   } = useAppState();
+
+  // Status limit reimburse per transaksi (untuk label di riwayat)
+  const reimburseById = useMemo(
+    () => computeReimburseCoverage(transactions, settings.reimburseLimit).byId,
+    [transactions, settings.reimburseLimit]
+  );
 
   // Rekening default (diatur di menu Rekening Bank) dipakai bila belum memilih rekening lain
   const defaultBankId = banks.some((b) => b.id === settings.defaultBankId) ? settings.defaultBankId! : "";
@@ -710,11 +717,28 @@ export function TransactionForm() {
                                   <span className="bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
                                     {tx.bankName}
                                   </span>
-                                  {tx.reimbursable && (
-                                    <span className="text-[8px] bg-sky-50 text-sky-700 px-1.5 py-0.5 rounded border border-sky-100 font-bold flex items-center gap-0.5">
-                                      <Briefcase className="w-2.5 h-2.5" /> Ditanggung kantor
-                                    </span>
-                                  )}
+                                  {tx.reimbursable &&
+                                    (() => {
+                                      const cov = reimburseById.get(tx.id);
+                                      const over = !cov || cov.covered === 0;
+                                      const partial = !!cov && cov.covered > 0 && cov.personal > 0;
+                                      return (
+                                        <span
+                                          className={`text-[8px] px-1.5 py-0.5 rounded border font-bold flex items-center gap-0.5 ${
+                                            over || partial
+                                              ? "bg-amber-50 text-amber-700 border-amber-100"
+                                              : "bg-sky-50 text-sky-700 border-sky-100"
+                                          }`}
+                                        >
+                                          <Briefcase className="w-2.5 h-2.5" />
+                                          {over
+                                            ? "Lewat limit · pribadi"
+                                            : partial
+                                              ? `Kantor · pribadi ${formatRp(cov!.personal)}`
+                                              : "Ditanggung kantor"}
+                                        </span>
+                                      );
+                                    })()}
                                   {tx.discount > 0 && (
                                     <span className="text-[8px] bg-emerald-50 text-emerald-600 px-1.5 py-0.5 rounded border border-emerald-100 font-bold flex items-center gap-0.5">
                                       <Percent className="w-2.5 h-2.5" /> Hemat {formatRp(tx.discount)}

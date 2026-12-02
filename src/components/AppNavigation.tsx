@@ -7,7 +7,7 @@ import { roleLabel } from "@/lib/users";
 
 type Tab = { id: string; label: string; icon: LucideIcon };
 const groups = [
-  { label: "Ringkasan", ids: ["dashboard", "report", "input"] },
+  { label: "Ringkasan", ids: ["dashboard", "report", "input", "import"] },
   { label: "Keuangan", ids: ["bank", "pocket", "budget", "subscription", "installment"] },
   { label: "Aset & aktivitas", ids: ["portfolio", "ecommerce", "inventory"] },
   { label: "Pengaturan", ids: ["users", "configuration"] },

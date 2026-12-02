@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 
 // Hanya key yang dikenal yang boleh disimpan
-const ALLOWED_KEYS = ["incomePlan", "defaultBankId"] as const;
+const ALLOWED_KEYS = ["incomePlan", "defaultBankId", "reimburseLimit"] as const;
 
 function errorJson(message: string, status = 400) {
   return NextResponse.json({ status: "error", message }, { status });
@@ -32,6 +32,18 @@ export async function PUT(request: Request) {
   try {
     const { key, value } = await request.json();
     if (!ALLOWED_KEYS.includes(key)) return errorJson("Pengaturan tidak dikenal!");
+
+    // Limit reimburse kantor per bulan: 0 / kosong = hapus (batas ikut reimburse yang diterima)
+    if (key === "reimburseLimit") {
+      const amount = Number(value || 0);
+      if (!Number.isFinite(amount) || amount < 0 || amount > 1_000_000_000) return errorJson("Limit reimburse tidak valid!");
+      if (amount === 0) {
+        await prisma.appSetting.deleteMany({ where: { key } });
+        return NextResponse.json({ status: "success", message: "Limit reimburse dihapus", data: null });
+      }
+      await prisma.appSetting.upsert({ where: { key }, update: { value: amount }, create: { key, value: amount } });
+      return NextResponse.json({ status: "success", message: "Limit reimburse tersimpan", data: amount });
+    }
 
     // Rekening default di Catat Transaksi: kosong = hapus pengaturan
     if (key === "defaultBankId") {

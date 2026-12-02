@@ -17,6 +17,7 @@ import {
   Eye,
   FileText,
   Users,
+  FileUp,
 } from "lucide-react";
 import { canManageUsers, canWrite } from "@/lib/users";
 
@@ -36,6 +37,7 @@ import { ConfigView } from "@/components/ConfigView";
 import { InstallmentView } from "@/components/InstallmentView";
 import { PocketView } from "@/components/PocketView";
 import { UserManagementView } from "@/components/UserManagementView";
+import { ImportGojekView } from "@/components/ImportGojekView";
 import { CustomConfirmAlert } from "@/components/ui/CustomConfirmAlert";
 import { LoginScreen } from "@/components/auth/LoginScreen";
 import { ChangePasswordScreen } from "@/components/auth/ChangePasswordScreen";
@@ -57,7 +59,12 @@ export default function Page() {
   const tabs = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "report", label: "Laporan Kategori", icon: FileText },
-    ...(readOnly ? [] : [{ id: "input", label: "Catat Transaksi", icon: PlusCircle }]),
+    ...(readOnly
+      ? []
+      : [
+          { id: "input", label: "Catat Transaksi", icon: PlusCircle },
+          { id: "import", label: "Import Gojek", icon: FileUp },
+        ]),
     { id: "bank", label: "Rekening Bank", icon: Wallet },
     { id: "portfolio", label: "Portofolio Aset", icon: PieChart },
     { id: "ecommerce", label: "E-Commerce", icon: ShoppingBag },
@@ -100,6 +107,8 @@ export default function Page() {
         return <ReportView />;
       case "input":
         return <TransactionForm />;
+      case "import":
+        return readOnly ? <DashboardView onSwitchTab={(tab) => setActiveTab(tab)} /> : <ImportGojekView />;
       case "bank":
         return <BanksView />;
       case "portfolio":

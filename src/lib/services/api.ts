@@ -369,6 +369,23 @@ export const apiService = {
     return handleResponse(res);
   },
 
+  // Import riwayat Gojek
+  async parseGojekPdf(file: File): Promise<ApiResult> {
+    const form = new FormData();
+    form.append("file", file);
+    const res = await fetch("/api/import/gojek/parse", { method: "POST", body: form });
+    return handleResponse(res);
+  },
+
+  async importGojek(rows: Record<string, unknown>[]): Promise<ApiResult> {
+    const res = await fetch("/api/import/gojek", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ rows }),
+    });
+    return handleResponse(res);
+  },
+
   // Pockets (pos alokasi)
   async savePocket(data: Record<string, unknown>): Promise<ApiResult> {
     const res = await fetch("/api/pockets", {

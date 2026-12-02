@@ -10,6 +10,7 @@ import { computeInstallment, summarizeInstallments } from "@/lib/installments";
 import { allocatedForMonth, monthSurplus } from "@/lib/pockets";
 import { CategoryIcon, getCategoryColor } from "./ui/categoryVisuals";
 import { isReimburseTransaction } from "@/lib/categories";
+import { computeReimburseCoverage } from "@/lib/reimburse";
 import {
   accents,
   Bar,
@@ -60,7 +61,7 @@ const darkSelect =
   "h-10 cursor-pointer rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white outline-none transition hover:bg-white/15 focus-visible:border-emerald-300 [&>option]:text-slate-900";
 
 export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => void }) {
-  const { categories, budgets, pockets, formatRp, walletFilter, hideNumbers, syncing, refreshData } = useAppState();
+  const { categories, budgets, pockets, formatRp, walletFilter, hideNumbers, syncing, refreshData, settings } = useAppState();
   // Data mengikuti dompet yang dipilih (Semua / Pribadi / Kontrakan / ...)
   const { banks, transactions, deposits, cryptos, ecommerce, subscriptions, installments } = useWalletScope();
 
@@ -125,17 +126,11 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
     return { income, reimburse, expense, savingsDiscount, cashflow, savingRate, catSpend };
   }, [transactions, periodString]);
 
-  // Reimburse kantor dibanding pengeluaran yang dicentang "Ditanggung reimburse kantor"
-  const reimburseCover = useMemo(() => {
-    let cost = 0;
-    let count = 0;
-    for (const t of transactions) {
-      if (t.type !== "expense" || !t.reimbursable || t.date?.slice(0, 7) !== periodString) continue;
-      cost += Number(t.amount) || 0;
-      count++;
-    }
-    return { cost, count, diff: stats.reimburse - cost };
-  }, [transactions, periodString, stats.reimburse]);
+  // Reimburse kantor: biaya kerja (dicentang) dihitung urut tanggal sampai limit bulanan habis
+  const reimburseCover = useMemo(
+    () => computeReimburseCoverage(transactions, settings.reimburseLimit).months[periodString] ?? null,
+    [transactions, settings.reimburseLimit, periodString]
+  );
 
   // Aset & hutang
   const bankStats = useMemo(() => {
@@ -660,8 +655,8 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
           />
         </motion.div>
 
-        {/* Reimburse kantor vs biaya transport & makan (muncul bila ada reimburse bulan ini) */}
-        {stats.reimburse > 0 && (
+        {/* Reimburse kantor: limit bulanan vs biaya kerja (muncul bila ada limit, reimburse, atau biaya kerja) */}
+        {reimburseCover && (reimburseCover.limit > 0 || reimburseCover.cost > 0) && (
           <motion.section variants={rise} initial="hidden" animate="show" className={`${panel} p-5`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-3">
@@ -670,36 +665,41 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1">
-                    <h2 className="text-sm font-semibold text-slate-900">Reimburse kantor vs biaya kerja</h2>
+                    <h2 className="text-sm font-semibold text-slate-900">Reimburse kantor</h2>
                     <Help label="Reimburse kantor">
-                      Reimburse = pemasukan kategori Reimburse Kantor bulan ini. Biaya kerja = pengeluaran yang dicentang
-                      &quot;Ditanggung reimburse kantor&quot; saat dicatat (makan/jajan pribadi tidak ikut). Selisih positif =
-                      reimburse masih sisa; negatif = lo nombok.
+                      Biaya kerja = pengeluaran yang dicentang &quot;Ditanggung reimburse kantor&quot;. Dihitung urut tanggal: selama limit
+                      bulan ini masih ada, ditanggung kantor; setelah limit habis, sisanya jadi tanggungan pribadi. Limit diatur di
+                      menu Import Gojek; bila belum diatur, limit = reimburse yang sudah diterima bulan ini.
                     </Help>
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Reimburse <span className="font-semibold text-slate-800">{formatRp(stats.reimburse)}</span> · Biaya{" "}
+                    Limit <span className="font-semibold text-slate-800">{formatRp(reimburseCover.limit)}</span>
+                    {reimburseCover.limitSource === "received" ? " (reimburse diterima)" : ""} · Biaya kerja{" "}
                     <span className="font-semibold text-slate-800">{formatRp(reimburseCover.cost)}</span>
-                    <span className="text-slate-400"> ({reimburseCover.count} transaksi dicentang)</span>
+                    <span className="text-slate-400"> ({reimburseCover.count} transaksi)</span>
                   </p>
                 </div>
               </div>
               <span
                 className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                  reimburseCover.diff >= 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
+                  reimburseCover.personal > 0 ? "bg-amber-50 text-amber-700" : "bg-emerald-50 text-emerald-700"
                 }`}
               >
-                {reimburseCover.diff >= 0 ? `Sisa ${formatRp(reimburseCover.diff)}` : `Kurang ${formatRp(-reimburseCover.diff)}`}
+                {reimburseCover.personal > 0
+                  ? `Lewat limit ${formatRp(reimburseCover.personal)} · tanggungan lo`
+                  : `Sisa limit ${formatRp(reimburseCover.remaining)}`}
               </span>
             </div>
             <Bar
               className="mt-4 h-2"
-              value={barValue((reimburseCover.cost / stats.reimburse) * 100)}
-              color={reimburseCover.diff >= 0 ? accents.emerald : accents.amber}
+              value={barValue(reimburseCover.limit > 0 ? (reimburseCover.covered / reimburseCover.limit) * 100 : 100)}
+              color={reimburseCover.personal > 0 ? accents.amber : accents.emerald}
               delay={0.3}
             />
             <p className="mt-1.5 text-[11px] text-slate-400">
-              Biaya kerja = {pct((reimburseCover.cost / stats.reimburse) * 100)} dari reimburse
+              Ditanggung kantor {formatRp(reimburseCover.covered)}
+              {reimburseCover.limit > 0 ? ` (${pct((reimburseCover.covered / reimburseCover.limit) * 100)} dari limit)` : ""} ·
+              Reimburse diterima {formatRp(reimburseCover.received)}
             </p>
           </motion.section>
         )}
