@@ -152,10 +152,11 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
       .reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
     const activeCryptos = cryptos.reduce((sum, c) => sum + (Number(c.value_idr) || 0), 0);
 
-    // Sisa hutang cicilan (KPR, kendaraan, dll) ikut mengurangi kekayaan bersih
+    // Sisa hutang cicilan (KPR, kendaraan, dll) ditampilkan terpisah: tidak masuk Total Hutang
+    // maupun Kekayaan bersih, karena aset yang dibeli (rumah, kendaraan) juga tidak dicatat sebagai aset.
     const inst = summarizeInstallments(installments);
     const totalAssets = cash + activeDeposits + activeCryptos;
-    const totalDebt = cardDebt + inst.remainingDebt;
+    const totalDebt = cardDebt;
 
     return {
       cash,
@@ -164,6 +165,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
       cardDebt,
       installmentDebt: inst.remainingDebt,
       installmentMonthly: inst.monthlyTotal,
+      installmentCount: inst.activeCount,
       activeDeposits,
       activeCryptos,
       netWorth: totalAssets - totalDebt,
@@ -452,8 +454,9 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
                 <div className="flex items-center gap-1 text-sm text-white/60">
                   Kekayaan bersih
                   <Help label="Kekayaan bersih" tone="dark">
-                    Saldo rekening & e-wallet + deposito aktif + kripto, dikurangi saldo minus paylater/kartu kredit dan sisa hutang
-                    cicilan. Tidak terpengaruh pilihan bulan.
+                    Saldo rekening & e-wallet + deposito aktif + kripto, dikurangi saldo minus paylater/kartu kredit. Sisa cicilan
+                    (KPR, kendaraan, dll) ditampilkan terpisah di panel Cicilan & KPR karena rumah/kendaraannya juga tidak dihitung
+                    sebagai aset. Tidak terpengaruh pilihan bulan.
                   </Help>
                 </div>
                 <h1 className="mt-1 truncate text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
@@ -465,8 +468,13 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
                   Aset <span className="font-semibold text-white">{formatRp(bankStats.totalAssets)}</span>
                 </span>
                 <span>
-                  Hutang <span className="font-semibold text-amber-200">{formatRp(bankStats.totalDebt)}</span>
+                  Hutang kartu <span className="font-semibold text-amber-200">{formatRp(bankStats.totalDebt)}</span>
                 </span>
+                {bankStats.installmentDebt > 0 && (
+                  <span>
+                    Sisa cicilan <span className="font-semibold text-white/80">{formatRp(bankStats.installmentDebt)}</span>
+                  </span>
+                )}
                 <span>{banks.length} akun</span>
               </motion.p>
             </div>
@@ -635,15 +643,11 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
           <MetricCard
             icon={CreditCard}
             tone="amber"
-            label="Total Hutang"
+            label="Hutang Kartu & Paylater"
             value={<CountUp value={bankStats.totalDebt} format={formatRp} />}
-            description={
-              <>
-                Paylater/CC {formatRp(bankStats.cardDebt)} + sisa cicilan {formatRp(bankStats.installmentDebt)}.
-              </>
-            }
-            help="Saldo minus paylater & kartu kredit ditambah sisa pokok semua cicilan. Bar = (saldo paylater/CC + cicilan per bulan) ÷ pemasukan bulan ini."
-            onOpen={() => onSwitchTab("installment")}
+            description="Saldo minus kartu kredit & paylater. Cicilan/KPR dipisah di panel sendiri."
+            help="Total saldo minus rekening bertipe kartu kredit & paylater. Sisa cicilan (KPR dll) tidak dihitung di sini. Bar = (saldo paylater/CC + cicilan per bulan) ÷ pemasukan bulan ini, jadi beban cicilan bulanan tetap terlihat."
+            onOpen={() => onSwitchTab("bank")}
             progress={barValue(clampPct(health.dti))}
             progressLabel="Beban hutang / pemasukan"
             progressText={pct(health.dti)}
@@ -986,11 +990,6 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
                 tone={bankStats.cardDebt > 0 ? "text-rose-600" : "text-slate-900"}
               />
               <StatRow
-                label="Sisa hutang cicilan"
-                value={bankStats.installmentDebt > 0 ? `−${formatRp(bankStats.installmentDebt)}` : formatRp(0)}
-                tone={bankStats.installmentDebt > 0 ? "text-rose-600" : "text-slate-900"}
-              />
-              <StatRow
                 strong
                 label="Kekayaan bersih"
                 value={<CountUp value={bankStats.netWorth} format={formatRp} />}
@@ -1056,6 +1055,58 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
             )}
           </motion.section>
         </div>
+
+        {/* Cicilan & KPR: hutang jangka panjang, terpisah dari kekayaan bersih */}
+        {installments.length > 0 && (
+          <motion.section variants={rise} {...inView} className={`${panel} group/section p-5 sm:p-6`}>
+            <SectionTitle
+              icon={Landmark}
+              title="Cicilan & KPR"
+              subtitle="Hutang jangka panjang, dipisah dari kekayaan bersih dan hutang kartu"
+              help="Sisa hutang = cicilan per bulan × sisa kali bayar (termasuk bunga di cicilan). Tidak dikurangkan dari kekayaan bersih karena rumah/kendaraannya juga tidak dihitung sebagai aset."
+              action={<DetailButton onClick={() => onSwitchTab("installment")}>Cicilan</DetailButton>}
+            />
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <div>
+                <p className="text-xs text-slate-500">Sisa hutang</p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">
+                  <CountUp value={bankStats.installmentDebt} format={formatRp} />
+                </p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Cicilan per bulan</p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{formatRp(bankStats.installmentMonthly)}</p>
+              </div>
+              <div>
+                <p className="text-xs text-slate-500">Aktif</p>
+                <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{bankStats.installmentCount} cicilan</p>
+              </div>
+            </div>
+            <motion.ul variants={stagger(0.06)} {...inView} className="mt-5 space-y-4">
+              {installments.map((inst, i) => {
+                const c = computeInstallment(inst);
+                return (
+                  <motion.li key={inst.id} variants={rise}>
+                    <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs">
+                      <span className="min-w-0 truncate">
+                        <span className="font-semibold text-slate-800">{inst.name}</span>
+                        <span className="text-slate-400">
+                          {inst.lender ? ` · ${inst.lender}` : ""} · {c.paidCount}/{inst.tenor_months} kali ·{" "}
+                          {c.isPaidOff ? "lunas" : `lunas ${c.endDate.toLocaleDateString("id-ID", { month: "short", year: "numeric" })}`}
+                        </span>
+                      </span>
+                      <span className="shrink-0 tabular-nums">
+                        <span className="font-semibold text-slate-900">{formatRp(c.remainingDebt)}</span>
+                        <span className="text-slate-400"> · {formatRp(c.monthly)}/bln</span>
+                      </span>
+                    </div>
+                    <Bar value={barValue(c.progressPct)} color={c.isPaidOff ? accents.emerald : accents.sky} delay={0.1 + Math.min(i, 8) * 0.06} />
+                  </motion.li>
+                );
+              })}
+            </motion.ul>
+          </motion.section>
+        )}
 
         {/* ⑥ Footer hint */}
         <p className="flex items-center justify-center gap-2 pb-2 text-center text-[11px] text-slate-400">
