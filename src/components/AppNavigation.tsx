@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Eye, EyeOff, LogOut, Menu, RefreshCw, Wallet, X, type LucideIcon } from "lucide-react";
 import { useAppState } from "@/hooks/useAppState";
 import { roleLabel } from "@/lib/users";
+import { NotificationBell } from "@/components/NotificationBell";
 
 type Tab = { id: string; label: string; icon: LucideIcon };
 const groups = [
@@ -86,6 +87,7 @@ export function AppNavigation({ tabs, activeTab, onSelect }: { tabs: Tab[]; acti
       <div className={`flex items-center gap-3 px-4 py-6 ${collapsed ? "flex-col" : ""}`}>
         <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-200 text-emerald-950"><Wallet className="size-5" /></div>
         {!collapsed && <div className="flex-1"><p className="text-[15px] font-bold tracking-tight">Smart Wallet<span className="text-emerald-300">.</span></p><p className="mt-0.5 text-[10px] text-slate-400">Your money, in focus.</p></div>}
+        <NotificationBell variant="dark" onSelect={onSelect} />
         <button className={`${iconButton} !size-8`} title={collapsed ? "Perluas menu" : "Ringkas menu"} aria-label={collapsed ? "Perluas menu" : "Ringkas menu"} aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <ChevronRight className="size-4" /> : <ChevronLeft className="size-4" />}</button>
       </div>
       {privacyToggle(collapsed)}{navigation(collapsed)}{utilities(collapsed)}{profile(collapsed)}
@@ -93,6 +95,7 @@ export function AppNavigation({ tabs, activeTab, onSelect }: { tabs: Tab[]; acti
     <header className="fixed inset-x-0 top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center gap-3 border-b border-slate-200 bg-white/95 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl lg:hidden">
       <button ref={menuButton} aria-label="Buka menu navigasi" aria-haspopup="dialog" onClick={() => { dialog.current?.showModal(); }} className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 focus-visible:outline-emerald-600"><Menu className="size-5" /></button>
       <div className="min-w-0 flex-1"><p className="text-[10px] font-semibold tracking-wide text-slate-500">SMART WALLET</p><p className="truncate text-sm font-bold text-slate-900">{tabs.find(tab => tab.id === activeTab)?.label}</p></div>
+      <NotificationBell variant="light" onSelect={onSelect} />
       <button aria-label={hideNumbers ? "Tampilkan nominal" : "Sembunyikan nominal"} aria-pressed={hideNumbers} onClick={toggleHideNumbers} className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">{hideNumbers ? <EyeOff className="size-5" /> : <Eye className="size-5" />}</button>
     </header>
     <dialog ref={dialog} onKeyDown={event => {
