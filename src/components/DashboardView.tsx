@@ -11,6 +11,8 @@ import { allocatedForMonth, monthSurplus } from "@/lib/pockets";
 import { CategoryIcon, getCategoryColor } from "./ui/categoryVisuals";
 import { isReimburseTransaction } from "@/lib/categories";
 import { computeReimburseCoverage } from "@/lib/reimburse";
+import { summarizeWallets } from "@/lib/walletSummary";
+import { WalletBreakdown } from "./dashboard/WalletBreakdown";
 import {
   accents,
   Bar,
@@ -61,7 +63,23 @@ const darkSelect =
   "h-10 cursor-pointer rounded-xl border border-white/15 bg-white/10 px-3 text-xs font-semibold text-white outline-none transition hover:bg-white/15 focus-visible:border-emerald-300 [&>option]:text-slate-900";
 
 export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => void }) {
-  const { categories, budgets, pockets, formatRp, walletFilter, hideNumbers, syncing, refreshData, settings } = useAppState();
+  const {
+    categories,
+    budgets,
+    pockets,
+    formatRp,
+    walletFilter,
+    setWalletFilter,
+    wallets,
+    hideNumbers,
+    syncing,
+    refreshData,
+    settings,
+    banks: allBanks,
+    transactions: allTransactions,
+    deposits: allDeposits,
+    cryptos: allCryptos,
+  } = useAppState();
   // Data mengikuti dompet yang dipilih (Semua / Pribadi / Kontrakan / ...)
   const { banks, transactions, deposits, cryptos, ecommerce, subscriptions, installments } = useWalletScope();
 
@@ -130,6 +148,22 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
   const reimburseCover = useMemo(
     () => computeReimburseCoverage(transactions, settings.reimburseLimit).months[periodString] ?? null,
     [transactions, settings.reimburseLimit, periodString]
+  );
+
+  // Ringkasan per dompet: hanya saat melihat "Semua" dan ada lebih dari satu dompet
+  const walletSummaries = useMemo(
+    () =>
+      walletFilter === "all" && wallets.length > 1
+        ? summarizeWallets({
+            wallets,
+            banks: allBanks,
+            transactions: allTransactions,
+            deposits: allDeposits,
+            cryptos: allCryptos,
+            month: periodString,
+          })
+        : [],
+    [walletFilter, wallets, allBanks, allTransactions, allDeposits, allCryptos, periodString]
   );
 
   // Aset & hutang
@@ -560,6 +594,19 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
             )}
           </motion.div>
         </motion.section>
+
+        {walletSummaries.length > 1 && (
+          <WalletBreakdown
+            summaries={walletSummaries}
+            monthLabel={monthLabel}
+            formatRp={formatRp}
+            hideNumbers={hideNumbers}
+            onPick={(w) => {
+              setWalletFilter(w);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+          />
+        )}
 
         {/* ② KPI */}
         <motion.div
