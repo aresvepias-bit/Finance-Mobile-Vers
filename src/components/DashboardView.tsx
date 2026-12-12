@@ -13,19 +13,18 @@ import { isReimburseTransaction } from "@/lib/categories";
 import { computeReimburseCoverage } from "@/lib/reimburse";
 import { summarizeWallets } from "@/lib/walletSummary";
 import { WalletBreakdown } from "./dashboard/WalletBreakdown";
+import { SpendingBreakdown } from "./dashboard/SpendingBreakdown";
 import {
   accents,
   Bar,
   clampPct,
   CountUp,
   DetailButton,
-  Donut,
   Empty,
   focus,
   Help,
   inView,
   MetricCard,
-  palette,
   panel,
   Ping,
   Ring,
@@ -47,7 +46,6 @@ import {
   HeartPulse,
   Info,
   Landmark,
-  PieChart,
   PiggyBank,
   RefreshCw,
   Sparkles,
@@ -290,16 +288,6 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
     if (selKey > curKey) return daysInMonth;
     return daysInMonth - now.getDate() + 1;
   }, [selectedMonth, selectedYear]);
-
-  // Komposisi pengeluaran: 5 kategori terbesar + sisanya digabung
-  const categoryBreakdown = useMemo(() => {
-    const sorted = Object.entries(stats.catSpend)
-      .map(([name, amount]) => ({ name, amount }))
-      .sort((a, b) => b.amount - a.amount);
-    const top = sorted.slice(0, 5);
-    const rest = sorted.slice(5).reduce((s, x) => s + x.amount, 0);
-    return rest > 0 ? [...top, { name: `Lainnya (${sorted.length - 5} kategori)`, amount: rest }] : top;
-  }, [stats.catSpend]);
 
   // Tagihan aktif, diurutkan dari jatuh tempo terdekat
   const upcomingBills = useMemo(() => {
@@ -757,52 +745,15 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
 
         {/* ③ Komposisi + ④ Prioritas */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-          <motion.section variants={rise} {...inView} className={`${panel} group/section p-5 sm:p-6 lg:col-span-2`}>
-            <SectionTitle
-              icon={PieChart}
-              title="Ke mana uang lo pergi"
-              subtitle={`Komposisi pengeluaran ${monthLabel}`}
-              help="Pengeluaran bulan terpilih dikelompokkan per kategori (tanpa transfer). Lima terbesar ditampilkan, sisanya digabung jadi Lainnya."
-              action={<DetailButton onClick={() => onSwitchTab("report")}>Laporan</DetailButton>}
-            />
-            {hideNumbers ? (
-              <Empty>Nominal sedang disembunyikan. Tekan ikon mata untuk menampilkan grafik.</Empty>
-            ) : categoryBreakdown.length === 0 ? (
-              <Empty>Belum ada pengeluaran tercatat di bulan ini.</Empty>
-            ) : (
-              <div className="flex flex-col items-center gap-8 md:flex-row md:items-center">
-                <Donut
-                  slices={categoryBreakdown.map((c, i) => ({ label: c.name, value: c.amount, color: palette[i % palette.length] }))}
-                >
-                  <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Total</span>
-                  <span className="mt-0.5 max-w-[8.5rem] truncate text-base font-semibold tabular-nums text-slate-900">
-                    <CountUp value={stats.expense} format={formatRp} />
-                  </span>
-                  <span className="text-[10px] text-slate-400">{Object.keys(stats.catSpend).length} kategori</span>
-                </Donut>
-                <motion.ul variants={stagger(0.06)} {...inView} className="w-full min-w-0 flex-1 space-y-3.5">
-                  {categoryBreakdown.map((cat, i) => {
-                    const share = stats.expense > 0 ? (cat.amount / stats.expense) * 100 : 0;
-                    return (
-                      <motion.li key={cat.name} variants={rise}>
-                        <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
-                          <span className="flex min-w-0 items-center gap-2 text-slate-600">
-                            <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: palette[i % palette.length] }} />
-                            <span className="truncate">{cat.name}</span>
-                          </span>
-                          <span className="shrink-0 tabular-nums">
-                            <span className="font-semibold text-slate-900">{formatRp(cat.amount)}</span>
-                            <span className="ml-1.5 text-slate-400">{pct(share)}</span>
-                          </span>
-                        </div>
-                        <Bar value={share} color={palette[i % palette.length]} delay={0.1 + Math.min(i, 8) * 0.06} />
-                      </motion.li>
-                    );
-                  })}
-                </motion.ul>
-              </div>
-            )}
-          </motion.section>
+          <SpendingBreakdown
+            transactions={transactions}
+            period={periodString}
+            monthLabel={monthLabel}
+            formatRp={formatRp}
+            hideNumbers={hideNumbers}
+            onSwitchTab={onSwitchTab}
+            className="lg:col-span-2"
+          />
 
           <motion.section
             id="perlu-perhatian"

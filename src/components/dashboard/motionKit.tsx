@@ -283,17 +283,26 @@ export function Donut({
   size = 176,
   thickness = 18,
   children,
+  activeIndex = null,
+  onHover,
+  onSelect,
 }: {
   slices: { value: number; color: string; label: string }[];
   size?: number;
   thickness?: number;
   children?: React.ReactNode;
+  /** Irisan yang disorot: lebih tebal, irisan lain diredupkan */
+  activeIndex?: number | null;
+  onHover?: (index: number | null) => void;
+  onSelect?: (index: number) => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.4 });
-  const r = (size - thickness) / 2;
+  // Sisakan ruang untuk irisan aktif yang menebal
+  const r = (size - thickness) / 2 - (onHover || onSelect ? 4 : 0);
   const c = 2 * Math.PI * r;
   const total = slices.reduce((s, x) => s + x.value, 0);
+  const interactive = !!(onHover || onSelect);
   const gap = slices.length > 1 ? 2 : 0;
   let offset = 0;
 
@@ -314,17 +323,28 @@ export function Donut({
                 r={r}
                 fill="none"
                 stroke={slice.color}
-                strokeWidth={thickness}
                 strokeLinecap="butt"
                 strokeDashoffset={-start}
-                initial={{ strokeDasharray: `0 ${c}` }}
-                animate={{ strokeDasharray: seen ? `${len} ${c}` : `0 ${c}` }}
-                transition={{ duration: 0.9, delay: 0.25 + Math.min(i, 8) * 0.12, ease }}
+                initial={{ strokeDasharray: `0 ${c}`, strokeWidth: thickness, opacity: 1 }}
+                animate={{
+                  strokeDasharray: seen ? `${len} ${c}` : `0 ${c}`,
+                  strokeWidth: activeIndex === i ? thickness + 8 : thickness,
+                  opacity: activeIndex == null || activeIndex === i ? 1 : 0.3,
+                }}
+                transition={{
+                  strokeDasharray: { duration: 0.9, delay: 0.25 + Math.min(i, 8) * 0.12, ease },
+                  strokeWidth: { duration: 0.25, ease },
+                  opacity: { duration: 0.25 },
+                }}
+                className={interactive ? "cursor-pointer" : undefined}
+                onMouseEnter={onHover ? () => onHover(i) : undefined}
+                onMouseLeave={onHover ? () => onHover(null) : undefined}
+                onClick={onSelect ? () => onSelect(i) : undefined}
               />
             );
           })}
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
+      <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">{children}</div>
     </div>
   );
 }
