@@ -1,3 +1,9 @@
+/** Aksi massal dari menu Riwayat Transaksi */
+export type BulkTransactionAction =
+  | { action: "reimbursable"; ids: string[]; reimbursable: boolean }
+  | { action: "category"; ids: string[]; categoryId: string }
+  | { action: "delete"; ids: string[] };
+
 export interface ApiResult<T = any> {
   status: "success" | "error";
   message?: string;
@@ -174,6 +180,15 @@ export const apiService = {
   }): Promise<ApiResult> {
     const res = await fetch("/api/transactions", {
       method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async bulkTransactions(data: BulkTransactionAction): Promise<ApiResult> {
+    const res = await fetch("/api/transactions/bulk", {
+      method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
     });

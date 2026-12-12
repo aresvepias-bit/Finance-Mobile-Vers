@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback, useRef, createContext, useContext } from "react";
-import { apiService, ApiResult, type ProfileUpdate } from "@/lib/services/api";
+import { apiService, ApiResult, type BulkTransactionAction, type ProfileUpdate } from "@/lib/services/api";
 import { formatRupiah, MASKED_AMOUNT } from "@/lib/format";
 import type { InstallmentRecord } from "@/lib/installments";
 import type { PocketRecord } from "@/lib/pockets";
@@ -69,6 +69,7 @@ interface AppStateContextType extends AppState {
   addTransaction: (data: any) => Promise<ApiResult>;
   updateTransaction: (data: any) => Promise<ApiResult>;
   deleteTransaction: (id: string) => Promise<ApiResult>;
+  bulkTransactions: (data: BulkTransactionAction) => Promise<ApiResult>;
   
   saveBudget: (month: string, categoryId: string, limit: number, note?: string) => Promise<ApiResult>;
   deleteBudget: (id: string) => Promise<ApiResult>;
@@ -487,6 +488,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     executeMutation(() => apiService.addSubscription(data));
 
   const saveSetting = (key: string, value: unknown) => executeMutation(() => apiService.saveSetting(key, value));
+  const bulkTransactions = (data: BulkTransactionAction) => executeMutation(() => apiService.bulkTransactions(data));
   const importGojek = (rows: Record<string, unknown>[]) => executeMutation(() => apiService.importGojek(rows));
 
   // Pocket (pos alokasi) mutations
@@ -562,6 +564,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         addSubscription,
         saveSetting,
         importGojek,
+        bulkTransactions,
         savePocket,
         deletePocket,
         addPocketEntry,

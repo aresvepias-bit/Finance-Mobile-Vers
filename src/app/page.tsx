@@ -18,6 +18,7 @@ import {
   FileText,
   Users,
   FileUp,
+  History,
 } from "lucide-react";
 import { canManageUsers, canWrite } from "@/lib/users";
 
@@ -38,6 +39,7 @@ import { InstallmentView } from "@/components/InstallmentView";
 import { PocketView } from "@/components/PocketView";
 import { UserManagementView } from "@/components/UserManagementView";
 import { ImportGojekView } from "@/components/ImportGojekView";
+import { HistoryView } from "@/components/HistoryView";
 import { CustomConfirmAlert } from "@/components/ui/CustomConfirmAlert";
 import { LoginScreen } from "@/components/auth/LoginScreen";
 import { ChangePasswordScreen } from "@/components/auth/ChangePasswordScreen";
@@ -59,6 +61,7 @@ export default function Page() {
   const tabs = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
     { id: "report", label: "Laporan Kategori", icon: FileText },
+    { id: "history", label: "Riwayat Transaksi", icon: History },
     ...(readOnly
       ? []
       : [
@@ -107,6 +110,8 @@ export default function Page() {
         return <ReportView />;
       case "input":
         return <TransactionForm />;
+      case "history":
+        return <HistoryView />;
       case "import":
         return readOnly ? <DashboardView onSwitchTab={(tab) => setActiveTab(tab)} /> : <ImportGojekView />;
       case "bank":
