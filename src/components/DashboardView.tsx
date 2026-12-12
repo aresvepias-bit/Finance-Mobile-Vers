@@ -14,6 +14,7 @@ import { computeReimburseCoverage } from "@/lib/reimburse";
 import { summarizeWallets } from "@/lib/walletSummary";
 import { WalletBreakdown } from "./dashboard/WalletBreakdown";
 import { SpendingBreakdown } from "./dashboard/SpendingBreakdown";
+import { AiInsights } from "./ai/AiInsights";
 import {
   accents,
   Bar,
@@ -742,6 +743,8 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
             </p>
           </motion.section>
         )}
+
+        <AiInsights period={periodString} monthLabel={monthLabel} />
 
         {/* ③ Komposisi + ④ Prioritas */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

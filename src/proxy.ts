@@ -38,8 +38,9 @@ export async function proxy(request: NextRequest) {
   if (pathname.startsWith("/api/users") && !canManageUsers(role)) {
     return deny("Hanya Superadmin yang bisa mengelola user.", 403);
   }
-  // Viewer hanya boleh membaca; ubah email/password sendiri (/api/auth/profile) tetap boleh
-  if (request.method !== "GET" && !pathname.startsWith("/api/auth/") && !canWrite(role)) {
+  // Viewer hanya boleh membaca; ubah email/password sendiri (/api/auth/profile) tetap boleh.
+  // /api/ai/* memakai POST tapi tidak mengubah data keuangan (hanya bertanya ke AI & menyimpan cache insight).
+  if (request.method !== "GET" && !pathname.startsWith("/api/auth/") && !pathname.startsWith("/api/ai/") && !canWrite(role)) {
     return deny("Akun Viewer hanya bisa melihat data, tidak bisa mengubah.", 403);
   }
   return NextResponse.next();

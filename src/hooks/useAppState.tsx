@@ -39,7 +39,13 @@ export interface AppState {
   subscriptions: any[];
   installments: InstallmentRecord[];
   pockets: PocketRecord[];
-  settings: { incomePlan?: IncomePlan; defaultBankId?: string; reimburseLimit?: number };
+  settings: {
+    incomePlan?: IncomePlan;
+    defaultBankId?: string;
+    reimburseLimit?: number;
+    /** Cache insight AI per "YYYY-MM|dompet" */
+    aiInsights?: Record<string, { generatedAt: string; items: { tone: "positive" | "warning" | "info"; title: string; text: string }[] }>;
+  };
   budgets: any[];
   loading: boolean;
   syncing: boolean;

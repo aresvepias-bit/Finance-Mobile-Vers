@@ -186,6 +186,25 @@ export const apiService = {
     return handleResponse(res);
   },
 
+  // AI (Gemini): tanya jawab & insight bulanan
+  async aiChat(data: { month: string; wallet: string; messages: { role: "user" | "model"; text: string }[] }): Promise<ApiResult> {
+    const res = await fetch("/api/ai/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async aiInsights(data: { month: string; wallet: string }): Promise<ApiResult> {
+    const res = await fetch("/api/ai/insights", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
   async bulkTransactions(data: BulkTransactionAction): Promise<ApiResult> {
     const res = await fetch("/api/transactions/bulk", {
       method: "POST",

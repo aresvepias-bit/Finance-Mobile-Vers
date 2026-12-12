@@ -40,6 +40,7 @@ import { PocketView } from "@/components/PocketView";
 import { UserManagementView } from "@/components/UserManagementView";
 import { ImportGojekView } from "@/components/ImportGojekView";
 import { HistoryView } from "@/components/HistoryView";
+import { AiChat } from "@/components/ai/AiChat";
 import { CustomConfirmAlert } from "@/components/ui/CustomConfirmAlert";
 import { LoginScreen } from "@/components/auth/LoginScreen";
 import { ChangePasswordScreen } from "@/components/auth/ChangePasswordScreen";
@@ -147,6 +148,7 @@ export default function Page() {
       <main className="min-w-0 flex-1 flex flex-col min-h-dvh pt-[calc(4rem+env(safe-area-inset-top))] lg:pt-0 overflow-x-hidden">
         {/* Custom Confirmation & Alert Dialog Overlay */}
         <CustomConfirmAlert />
+        <AiChat />
 
         {/* Global Error Banner */}
         {error && (
