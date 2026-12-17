@@ -7,6 +7,7 @@ import { DatePicker } from "./ui/DatePicker";
 import { CategorySelect } from "./ui/CategorySelect";
 import { CategoryIcon } from "./ui/categoryVisuals";
 import { computeReimburseCoverage } from "@/lib/reimburse";
+import { buildPayoffSuggestions } from "@/lib/payoffSuggestions";
 import {
   Plus,
   Trash2,
@@ -16,6 +17,7 @@ import {
   AlertCircle,
   Percent,
   Briefcase,
+  Sparkles,
 } from "lucide-react";
 
 export function TransactionForm() {
@@ -67,6 +69,14 @@ export function TransactionForm() {
   const [discount, setDiscount] = useState("");
   const [reimbursable, setReimbursable] = useState(false);
   const [transferToBankId, setTransferToBankId] = useState("");
+
+  // Transfer ke kartu kredit / paylater: saran nominal (lunasi semua, pemakaian bulan lalu/ini)
+  const transferTarget = activeSubTab === "transfer" ? banks.find((b) => b.id === transferToBankId) : undefined;
+  const payoff = useMemo(
+    () => buildPayoffSuggestions(transferTarget, transactions, date),
+    [transferTarget, transactions, date]
+  );
+  const isDebtTarget = transferTarget?.account_type === "paylater" || transferTarget?.account_type === "credit_card";
 
   // States fast log templates
   const [quickQty, setQuickQty] = useState<Record<string, number>>({});
@@ -459,6 +469,43 @@ export function TransactionForm() {
                 <div />
               )}
             </div>
+
+            {/* Saran nominal bayar tagihan kartu kredit / paylater */}
+            {isDebtTarget && (
+              <div className="rounded-xl border border-emerald-100 bg-emerald-50/60 p-3">
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-800">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {payoff.outstanding > 0
+                    ? `Tagihan ${transferTarget.name}: ${formatRp(payoff.outstanding)}`
+                    : `${transferTarget.name} lagi ga ada tagihan`}
+                </p>
+                {payoff.items.length > 0 && (
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {payoff.items.map((s) => {
+                      const formatted = new Intl.NumberFormat("id-ID").format(s.amount);
+                      const active = amount === formatted;
+                      return (
+                        <button
+                          key={s.key}
+                          type="button"
+                          onClick={() => {
+                            setAmount(formatted);
+                            if (!description.trim()) setDescription(`Bayar ${transferTarget.name}`);
+                          }}
+                          className={`rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                            active
+                              ? "border-emerald-600 bg-emerald-600 text-white"
+                              : "border-emerald-200 bg-white text-emerald-800 hover:border-emerald-400"
+                          }`}
+                        >
+                          {s.label} · {formatRp(s.amount)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Description */}
             <div>
