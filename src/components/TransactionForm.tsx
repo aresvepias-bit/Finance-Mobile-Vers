@@ -102,22 +102,35 @@ export function TransactionForm() {
     [fixedCosts, quickQty]
   );
   const thisWeek = useMemo(() => weekDates(weekMonday), [weekMonday]);
-  // Hari yang sudah punya transaksi dari template terpilih (cocok nama di keterangan) → jangan dobel
-  const loggedDays = useMemo(() => {
-    const names = selectedTemplates.map((t) => String(t.fc.name).toLowerCase());
-    if (names.length === 0) return new Set<string>();
-    return new Set(
-      transactions
-        .filter(
-          (t) =>
-            thisWeek.includes(t.date) &&
-            t.type === "expense" &&
-            names.some((n) => String(t.description ?? "").toLowerCase().startsWith(n))
-        )
-        .map((t) => t.date as string)
-    );
-  }, [transactions, thisWeek, selectedTemplates]);
+  // Tanggal → nama template terpilih yang sudah tercatat di tanggal itu (keterangan = nama template,
+  // atau "Nama (x2)"), untuk menandai & memperingatkan supaya tidak dobel.
+  const loggedByDate = useMemo(() => {
+    const map = new Map<string, string[]>();
+    if (selectedTemplates.length === 0) return map;
+    const dates = new Set([...thisWeek, quickDate]);
+    for (const t of transactions) {
+      if (t.type !== "expense" || !dates.has(t.date)) continue;
+      const desc = String(t.description ?? "").trim().toLowerCase();
+      for (const { fc } of selectedTemplates) {
+        const name = String(fc.name);
+        const n = name.toLowerCase();
+        if (desc !== n && !desc.startsWith(`${n} (x`)) continue;
+        const names = map.get(t.date) ?? [];
+        if (!names.includes(name)) map.set(t.date, [...names, name]);
+      }
+    }
+    return map;
+  }, [transactions, thisWeek, quickDate, selectedTemplates]);
+  const loggedDays = new Set(thisWeek.filter((d) => loggedByDate.has(d)));
   const weekDays = pickedDays ?? defaultWorkdays(weekMonday, todayYmd).filter((d) => !loggedDays.has(d));
+  // Hari yang akan dicatat padahal template-nya sudah ada di hari itu
+  const duplicateDays = (quickMode === "week" ? weekDays : [quickDate]).filter((d) => loggedByDate.has(d));
+  const duplicateText = duplicateDays
+    .map((d) => {
+      const label = new Date(`${d}T00:00:00`).toLocaleDateString("id-ID", { weekday: "short", day: "numeric", month: "short" });
+      return `${loggedByDate.get(d)!.join(", ")} (${label})`;
+    })
+    .join("; ");
   const perDayTotal = selectedTemplates.reduce((sum, t) => sum + Number(t.fc.amount) * t.qty, 0);
 
   const toggleWeekDay = (d: string) =>
@@ -271,11 +284,24 @@ export function TransactionForm() {
       return;
     }
 
+    if (quickMode === "week" && weekDays.length === 0) {
+      showAlert("Pilih minimal satu hari!", "error");
+      return;
+    }
+
+    if (duplicateDays.length > 0) {
+      showConfirm(
+        `Sudah tercatat: ${duplicateText}. Tetap catat lagi? Bisa jadi dobel.`,
+        () => void saveQuickLog(itemsToLog),
+        { title: "Kemungkinan transaksi dobel", type: "warning" }
+      );
+      return;
+    }
+    await saveQuickLog(itemsToLog);
+  };
+
+  const saveQuickLog = async (itemsToLog: { fc: (typeof fixedCosts)[number] | undefined; qty: number }[]) => {
     if (quickMode === "week") {
-      if (weekDays.length === 0) {
-        showAlert("Pilih minimal satu hari!", "error");
-        return;
-      }
       const items = weekDays.flatMap((day) =>
         itemsToLog
           .filter((item) => item.fc)
@@ -762,6 +788,21 @@ export function TransactionForm() {
                   </div>
                 ))}
               </div>
+
+              {duplicateDays.length > 0 && (
+                <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-2.5 text-[11px] leading-relaxed text-amber-800">
+                  <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    Sudah tercatat: <b>{duplicateText}</b>. Kalau disimpan lagi bisa dobel
+                    {quickMode === "week" ? " — klik harinya untuk membatalkan." : "."}
+                  </span>
+                </div>
+              )}
+              {quickMode === "week" && selectedTemplates.length > 0 && weekDays.length === 0 && loggedDays.size > 0 && (
+                <p className="rounded-xl bg-emerald-50 p-2.5 text-[11px] font-semibold text-emerald-700">
+                  Semua hari kerja minggu ini sudah tercatat.
+                </p>
+              )}
 
               <ReimbursableCheckbox checked={quickReimbursable} onChange={setQuickReimbursable} />
 
