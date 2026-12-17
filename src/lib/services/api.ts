@@ -4,6 +4,16 @@ export type BulkTransactionAction =
   | { action: "category"; ids: string[]; categoryId: string }
   | { action: "delete"; ids: string[] };
 
+export interface BatchTransactionItem {
+  type: "expense" | "income";
+  amount: number;
+  date: string;
+  description?: string;
+  bankId: string;
+  categoryId: string;
+  reimbursable?: boolean;
+}
+
 export interface ApiResult<T = any> {
   status: "success" | "error";
   message?: string;
@@ -201,6 +211,15 @@ export const apiService = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async addTransactionsBatch(items: BatchTransactionItem[]): Promise<ApiResult> {
+    const res = await fetch("/api/transactions/batch", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ items }),
     });
     return handleResponse(res);
   },

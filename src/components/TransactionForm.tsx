@@ -8,6 +8,7 @@ import { CategorySelect } from "./ui/CategorySelect";
 import { CategoryIcon } from "./ui/categoryVisuals";
 import { computeReimburseCoverage } from "@/lib/reimburse";
 import { buildPayoffSuggestions } from "@/lib/payoffSuggestions";
+import { DAY_SHORT, defaultWorkdays, shiftWeek, toYmd, weekDates, weekLabel, weekStart } from "@/lib/weekDays";
 import {
   Plus,
   Trash2,
@@ -18,6 +19,8 @@ import {
   Percent,
   Briefcase,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 
 export function TransactionForm() {
@@ -27,6 +30,7 @@ export function TransactionForm() {
     transactions,
     fixedCosts,
     addTransaction,
+    addTransactionsBatch,
     updateTransaction,
     deleteTransaction,
     showConfirm,
@@ -84,6 +88,44 @@ export function TransactionForm() {
   const quickBankId = pickedQuickBankId || defaultBankId;
   const [quickDate, setQuickDate] = useState(() => new Date().toISOString().split("T")[0]);
   const [quickReimbursable, setQuickReimbursable] = useState(false);
+  // Mode seminggu: template yang sama dicatat di beberapa hari (mis. parkir tiap hari kerja)
+  const [quickMode, setQuickMode] = useState<"day" | "week">("day");
+  const todayYmd = toYmd(new Date());
+  const [weekMonday, setWeekMonday] = useState(() => weekStart(toYmd(new Date())));
+  const [pickedDays, setPickedDays] = useState<string[] | null>(null); // null = pilihan otomatis
+
+  const selectedTemplates = useMemo(
+    () =>
+      fixedCosts
+        .filter((fc) => (quickQty[fc.id] || 0) > 0)
+        .map((fc) => ({ fc, qty: quickQty[fc.id] })),
+    [fixedCosts, quickQty]
+  );
+  const thisWeek = useMemo(() => weekDates(weekMonday), [weekMonday]);
+  // Hari yang sudah punya transaksi dari template terpilih (cocok nama di keterangan) → jangan dobel
+  const loggedDays = useMemo(() => {
+    const names = selectedTemplates.map((t) => String(t.fc.name).toLowerCase());
+    if (names.length === 0) return new Set<string>();
+    return new Set(
+      transactions
+        .filter(
+          (t) =>
+            thisWeek.includes(t.date) &&
+            t.type === "expense" &&
+            names.some((n) => String(t.description ?? "").toLowerCase().startsWith(n))
+        )
+        .map((t) => t.date as string)
+    );
+  }, [transactions, thisWeek, selectedTemplates]);
+  const weekDays = pickedDays ?? defaultWorkdays(weekMonday, todayYmd).filter((d) => !loggedDays.has(d));
+  const perDayTotal = selectedTemplates.reduce((sum, t) => sum + Number(t.fc.amount) * t.qty, 0);
+
+  const toggleWeekDay = (d: string) =>
+    setPickedDays((weekDays.includes(d) ? weekDays.filter((x) => x !== d) : [...weekDays, d]).sort());
+  const moveWeek = (delta: number) => {
+    setWeekMonday((m) => shiftWeek(m, delta));
+    setPickedDays(null);
+  };
 
   // States edit modal
   const [isEditOpen, setIsEditOpen] = useState(false);
@@ -226,6 +268,36 @@ export function TransactionForm() {
 
     if (itemsToLog.length === 0) {
       showAlert("Pilih minimal satu template dengan menekan tombol (+)!", "error");
+      return;
+    }
+
+    if (quickMode === "week") {
+      if (weekDays.length === 0) {
+        showAlert("Pilih minimal satu hari!", "error");
+        return;
+      }
+      const items = weekDays.flatMap((day) =>
+        itemsToLog
+          .filter((item) => item.fc)
+          .map((item) => ({
+            type: "expense" as const,
+            amount: Number(item.fc.amount) * item.qty,
+            date: day,
+            description: item.fc.name + (item.qty > 1 ? ` (x${item.qty})` : ""),
+            bankId: quickBankId,
+            categoryId: item.fc.subCategoryId || item.fc.categoryId,
+            reimbursable: quickReimbursable,
+          }))
+      );
+      const res = await addTransactionsBatch(items);
+      if (res.status !== "success") {
+        showAlert(res.message || "Gagal mencatat transaksi.", "error");
+        return;
+      }
+      setQuickQty({});
+      setQuickReimbursable(false);
+      setPickedDays(null);
+      showAlert(`${items.length} transaksi untuk ${weekDays.length} hari berhasil dicatat!`, "success");
       return;
     }
 
@@ -543,7 +615,27 @@ export function TransactionForm() {
               Catat Cepat
             </h3>
             <form onSubmit={handleQuickSubmit} className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
+                {(
+                  [
+                    ["day", "Satu hari"],
+                    ["week", "Seminggu"],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setQuickMode(mode)}
+                    className={`rounded-lg py-1.5 text-xs font-bold transition-all ${
+                      quickMode === mode ? "bg-white text-amber-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              <div className={quickMode === "day" ? "grid grid-cols-2 gap-3" : ""}>
                 <div>
                   <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                     Akun Bank
@@ -563,16 +655,76 @@ export function TransactionForm() {
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
-                    Tanggal
-                  </label>
-                  <DatePicker
-                    value={quickDate}
-                    onChange={setQuickDate}
-                  />
-                </div>
+                {quickMode === "day" && (
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                      Tanggal
+                    </label>
+                    <DatePicker value={quickDate} onChange={setQuickDate} />
+                  </div>
+                )}
               </div>
+
+              {quickMode === "week" && (
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => moveWeek(-1)}
+                      aria-label="Minggu sebelumnya"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </button>
+                    <div className="text-center">
+                      <p className="text-xs font-bold text-slate-700">{weekLabel(weekMonday)}</p>
+                      {weekMonday === weekStart(todayYmd) && (
+                        <p className="text-[10px] font-semibold text-amber-600">Minggu ini</p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => moveWeek(1)}
+                      aria-label="Minggu berikutnya"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 text-slate-500 hover:bg-slate-50"
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-7 gap-1">
+                    {thisWeek.map((d, i) => {
+                      const on = weekDays.includes(d);
+                      const logged = loggedDays.has(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => toggleWeekDay(d)}
+                          aria-pressed={on}
+                          title={logged ? "Sudah ada transaksi template ini di hari ini" : undefined}
+                          className={`relative flex flex-col items-center rounded-lg border py-1.5 transition-colors ${
+                            on
+                              ? "border-amber-500 bg-amber-500 text-white"
+                              : "border-slate-200 bg-white text-slate-500 hover:border-amber-300"
+                          } ${d > todayYmd && !on ? "opacity-50" : ""}`}
+                        >
+                          <span className="text-[10px] font-semibold">{DAY_SHORT[i]}</span>
+                          <span className="text-xs font-bold tabular-nums">{Number(d.slice(8))}</span>
+                          {logged && (
+                            <span
+                              className={`absolute right-1 top-1 h-1.5 w-1.5 rounded-full ${on ? "bg-white" : "bg-emerald-500"}`}
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="text-[10px] leading-relaxed text-slate-400">
+                    Hari kerja otomatis tercentang. Klik hari untuk menambah/menghapus (mis. libur).
+                    {loggedDays.size > 0 && " Titik hijau = sudah tercatat, dilewati otomatis."}
+                  </p>
+                </div>
+              )}
 
               {/* Template Items List */}
               <div className="space-y-2 max-h-[250px] overflow-y-auto pr-1">
@@ -585,6 +737,7 @@ export function TransactionForm() {
                       <p className="text-xs font-bold text-slate-700">{fc.name}</p>
                       <p className="text-[10px] text-rose-500 font-semibold mt-0.5">
                         {formatRp(fc.amount)}
+                        {quickMode === "week" && <span className="font-medium text-slate-400"> / hari</span>}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 bg-slate-100 rounded-lg p-0.5 border border-slate-200 shrink-0">
@@ -616,7 +769,11 @@ export function TransactionForm() {
                 type="submit"
                 className="w-full py-2.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs shadow-md shadow-amber-200/50 transition-all"
               >
-                Catat Transaksi Cepat
+                {quickMode === "week"
+                  ? perDayTotal > 0 && weekDays.length > 0
+                    ? `Catat ${weekDays.length} hari · ${formatRp(perDayTotal * weekDays.length)}`
+                    : "Catat Seminggu"
+                  : "Catat Transaksi Cepat"}
               </button>
             </form>
           </div>
