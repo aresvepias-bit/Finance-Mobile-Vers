@@ -82,19 +82,21 @@ export function Bar({
   color = "var(--accent)",
   className = "h-1.5",
   track = "bg-surface-muted",
+  trackColor,
   delay = 0,
 }: {
   value: number;
   color?: string;
   className?: string;
   track?: string;
+  trackColor?: string;
   delay?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useInView(ref, { once: true, amount: 0.5 });
   const reduce = useReducedMotion();
   return (
-    <div ref={ref} className={`${className} overflow-hidden rounded-full ${track}`}>
+    <div ref={ref} className={`${className} overflow-hidden rounded-full ${trackColor ? "" : track}`} style={trackColor ? { backgroundColor: trackColor } : undefined}>
       <motion.div
         className="h-full origin-left rounded-full"
         style={{ backgroundColor: color }}
@@ -184,9 +186,12 @@ export function MetricCard({
   progress,
   progressLabel,
   progressText,
+  hue = "var(--accent)",
 }: {
   icon?: LucideIcon;
   tone: Tone;
+  /** Warna identitas kartu (token CSS), dipakai tipis di latar, tepi, strip & bar. */
+  hue?: string;
   label: string;
   value: React.ReactNode;
   description: React.ReactNode;
@@ -199,9 +204,20 @@ export function MetricCard({
   progressText?: string;
 }) {
   return (
-    <motion.article variants={rise} className={`${panel} flex flex-col p-5`}>
+    <motion.article
+      variants={rise}
+      className="relative flex min-w-0 flex-col overflow-hidden rounded-3xl border p-5"
+      style={{
+        background: `color-mix(in oklab, ${hue} 9%, var(--surface))`,
+        borderColor: `color-mix(in oklab, ${hue} 28%, var(--border))`,
+      }}
+    >
+      <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1" style={{ background: hue }} />
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-sm text-fg-secondary">{label}</h3>
+        <h3 className="flex items-center gap-2 text-sm font-medium" style={{ color: `color-mix(in oklab, ${hue} 70%, var(--foreground))` }}>
+          <span aria-hidden="true" className="size-2 rounded-full" style={{ background: hue }} />
+          {label}
+        </h3>
         <Help label={label}>{help}</Help>
       </div>
       <p className="mt-1 truncate text-2xl font-medium tracking-tight text-fg tabular-nums">{value}</p>
@@ -212,10 +228,17 @@ export function MetricCard({
             <span>{progressLabel}</span>
             <span className="font-medium tabular-nums text-fg-secondary">{progressText}</span>
           </div>
-          <Bar value={progress ?? 0} color={accents[tone]} className="h-1.5" delay={0.1} />
+          <Bar value={progress ?? 0} color={tone === "rose" || tone === "amber" ? accents[tone] : hue} className="h-1.5" trackColor={`color-mix(in oklab, ${hue} 16%, var(--surface))`} delay={0.1} />
         </div>
       )}
-      {footer && <div className="mt-4 flex flex-wrap gap-x-3 gap-y-1 border-t border-line-subtle pt-3 text-xs text-fg-muted">{footer}</div>}
+      {footer && (
+        <div
+          className="mt-4 flex flex-wrap gap-x-3 gap-y-1 border-t pt-3 text-xs text-fg-muted"
+          style={{ borderColor: `color-mix(in oklab, ${hue} 20%, var(--border))` }}
+        >
+          {footer}
+        </div>
+      )}
       <button
         type="button"
         onClick={onOpen}

@@ -559,6 +559,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
           <MetricCard
             tone="blue"
             label="Pemasukan"
+            hue="var(--tone-green)"
             value={<CountUp value={stats.income} format={formatRp} />}
             description={stats.reimburse > 0 ? "Gaji & pemasukan lain, di luar reimburse." : "Gaji & pemasukan lain bulan ini."}
             help="Total transaksi bertipe pemasukan di bulan terpilih. Tidak termasuk Transfer Masuk dan kategori Reimburse Kantor (dipisah karena itu penggantian biaya, bukan penghasilan). Rasio menabung dihitung dari angka ini."
@@ -584,6 +585,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
           <MetricCard
             tone={expenseOfIncome >= 100 ? "rose" : "blue"}
             label="Pengeluaran"
+            hue="var(--tone-sky)"
             value={<CountUp value={stats.expense} format={formatRp} />}
             description="Belanja bulan ini di luar transfer."
             help="Total transaksi bertipe pengeluaran di bulan terpilih, tanpa Transfer Keluar. Bar menunjukkan porsinya terhadap pemasukan."
@@ -606,6 +608,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
           <MetricCard
             tone={budgetUsagePercentage >= 90 || sisaBudget < 0 ? "rose" : budgetUsagePercentage >= 75 ? "amber" : "blue"}
             label="Sisa budget"
+            hue="var(--tone-amber)"
             value={<CountUp value={sisaBudget} format={signedRp} />}
             description={!hasBudget ? "Belum ada budget, jadi angka ini sama dengan arus kas." : sisaBudget < 0 ? "Over budget bulan ini." : "Sisa anggaran bulan ini."}
             help="Total limit budget bulan ini dikurangi pengeluaran yang masuk kategori ber-budget. Bila belum ada budget, yang tampil adalah arus kas."
@@ -627,6 +630,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
           <MetricCard
             tone={health.dti > 40 ? "rose" : "blue"}
             label="Hutang kartu & paylater"
+            hue="var(--tone-rose)"
             value={<CountUp value={bankStats.totalDebt} format={formatRp} />}
             description="Saldo minus kartu kredit & paylater. Cicilan dan KPR ada di panelnya sendiri."
             help="Total saldo minus rekening bertipe kartu kredit & paylater. Sisa cicilan (KPR dll) tidak dihitung di sini. Bar = (saldo paylater/CC + cicilan per bulan) ÷ pemasukan bulan ini, jadi beban cicilan bulanan tetap terlihat."
