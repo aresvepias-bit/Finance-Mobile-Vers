@@ -423,7 +423,7 @@ export function TransactionForm() {
             <button
               onClick={() => switchSubTab("expense")}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                activeSubTab === "expense"
+ activeSubTab === "expense"
                   ? "bg-white text-rose-600 shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
               }`}
@@ -433,7 +433,7 @@ export function TransactionForm() {
             <button
               onClick={() => switchSubTab("income")}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                activeSubTab === "income"
+ activeSubTab === "income"
                   ? "bg-white text-emerald-600 shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
               }`}
@@ -443,7 +443,7 @@ export function TransactionForm() {
             <button
               onClick={() => switchSubTab("transfer")}
               className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-1 ${
-                activeSubTab === "transfer"
+ activeSubTab === "transfer"
                   ? "bg-white text-emerald-600 shadow-sm"
                   : "text-slate-500 hover:text-slate-800"
               }`}
@@ -455,7 +455,7 @@ export function TransactionForm() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Amount */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Nominal
               </label>
               <input
@@ -471,7 +471,7 @@ export function TransactionForm() {
             <div className="grid grid-cols-2 gap-3">
               {/* Date */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Tanggal
                 </label>
                 <DatePicker
@@ -483,7 +483,7 @@ export function TransactionForm() {
               {/* Discount (only for expense) */}
               {activeSubTab === "expense" ? (
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                     Hemat / Diskon
                   </label>
                   <input
@@ -502,7 +502,7 @@ export function TransactionForm() {
             {/* Category (regular transactions) */}
             {activeSubTab !== "transfer" && (
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Kategori
                 </label>
                 <CategorySelect
@@ -523,7 +523,7 @@ export function TransactionForm() {
             <div className="grid grid-cols-2 gap-3">
               {/* Account / Source Account */}
               <div className="col-span-1">
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   {activeSubTab === "transfer" ? "Dari Rekening" : "Akun Bank"}
                 </label>
                 <select
@@ -545,7 +545,7 @@ export function TransactionForm() {
               {/* Destination Account (transfer) */}
               {activeSubTab === "transfer" ? (
                 <div className="col-span-1">
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                     Ke Rekening
                   </label>
                   <select
@@ -591,8 +591,8 @@ export function TransactionForm() {
                             if (!description.trim()) setDescription(`Bayar ${transferTarget.name}`);
                           }}
                           className={`rounded-full border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
-                            active
-                              ? "border-emerald-600 bg-emerald-600 text-white"
+ active
+ ? "border-emerald-600 bg-emerald-600 text-white"
                               : "border-emerald-200 bg-white text-emerald-800 hover:border-emerald-400"
                           }`}
                         >
@@ -607,7 +607,7 @@ export function TransactionForm() {
 
             {/* Description */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Keterangan
               </label>
               <input
@@ -622,7 +622,7 @@ export function TransactionForm() {
             <button
               type="submit"
               className={`w-full py-3 text-white rounded-xl font-bold text-sm shadow-md transition-transform hover:scale-[1.01] active:scale-[0.99] ${
-                activeSubTab === "expense"
+ activeSubTab === "expense"
                   ? "bg-rose-500 shadow-rose-200/50 hover:bg-rose-600"
                   : activeSubTab === "income"
                   ? "bg-emerald-500 shadow-emerald-200/50 hover:bg-emerald-600"
@@ -637,7 +637,7 @@ export function TransactionForm() {
         {/* Fast Log templates */}
         {fixedCosts.length > 0 && (
           <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-            <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider mb-4">
+            <h3 className="text-sm font-bold text-slate-800 mb-4">
               Catat Cepat
             </h3>
             <form onSubmit={handleQuickSubmit} className="space-y-4">
@@ -653,7 +653,7 @@ export function TransactionForm() {
                     type="button"
                     onClick={() => setQuickMode(mode)}
                     className={`rounded-lg py-1.5 text-xs font-bold transition-all ${
-                      quickMode === mode ? "bg-white text-amber-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
+ quickMode === mode ? "bg-white text-amber-600 shadow-sm" : "text-slate-500 hover:text-slate-700"
                     }`}
                   >
                     {label}
@@ -663,7 +663,7 @@ export function TransactionForm() {
 
               <div className={quickMode === "day" ? "grid grid-cols-2 gap-3" : ""}>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                  <label className="block text-[10px] font-bold text-slate-400 mb-1">
                     Akun Bank
                   </label>
                   <select
@@ -683,7 +683,7 @@ export function TransactionForm() {
                 </div>
                 {quickMode === "day" && (
                   <div>
-                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                    <label className="block text-[10px] font-bold text-slate-400 mb-1">
                       Tanggal
                     </label>
                     <DatePicker value={quickDate} onChange={setQuickDate} />
@@ -729,8 +729,8 @@ export function TransactionForm() {
                           aria-pressed={on}
                           title={logged ? "Sudah ada transaksi template ini di hari ini" : undefined}
                           className={`relative flex flex-col items-center rounded-lg border py-1.5 transition-colors ${
-                            on
-                              ? "border-amber-500 bg-amber-500 text-white"
+ on
+ ? "border-amber-500 bg-amber-500 text-white"
                               : "border-slate-200 bg-white text-slate-500 hover:border-amber-300"
                           } ${d > todayYmd && !on ? "opacity-50" : ""}`}
                         >
@@ -827,7 +827,7 @@ export function TransactionForm() {
         <div className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-100 shadow-sm space-y-5">
           <div className="flex flex-col gap-4">
             <div>
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+              <h3 className="text-sm font-bold text-slate-800 ">
                 Riwayat Transaksi
               </h3>
               <p className="text-[10px] text-slate-400 mt-0.5">Pilih tanggal atau bulan, lalu klik Proses untuk melihat riwayat.</p>
@@ -856,7 +856,7 @@ export function TransactionForm() {
                   </button>
                 ))}
               </div>
-              <label htmlFor="history-period" className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+              <label htmlFor="history-period" className="text-[10px] font-bold text-slate-400 ">
                 {historyMode === "daily" ? "Tanggal:" : "Bulan:"}
               </label>
               <input
@@ -941,8 +941,8 @@ export function TransactionForm() {
                             <div className="flex items-start gap-2.5 min-w-0">
                               <div
                                 className={`hidden sm:block shrink-0 p-2 rounded-lg ${
-                                  isTransfer
-                                    ? "bg-slate-100 text-slate-600"
+ isTransfer
+ ? "bg-slate-100 text-slate-600"
                                     : isInc
                                     ? "bg-emerald-100 text-emerald-600"
                                     : "bg-rose-100 text-rose-600"
@@ -970,8 +970,8 @@ export function TransactionForm() {
                                       return (
                                         <span
                                           className={`text-[8px] px-1.5 py-0.5 rounded border font-bold flex items-center gap-0.5 ${
-                                            over || partial
-                                              ? "bg-amber-50 text-amber-700 border-amber-100"
+ over || partial
+ ? "bg-amber-50 text-amber-700 border-amber-100"
                                               : "bg-sky-50 text-sky-700 border-sky-100"
                                           }`}
                                         >
@@ -1046,7 +1046,7 @@ export function TransactionForm() {
           <form onSubmit={handleEditSubmit} className="space-y-4">
             {/* Amount */}
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-500 mb-1.5">
                 Nominal
               </label>
               <input
@@ -1061,7 +1061,7 @@ export function TransactionForm() {
             <div className="grid grid-cols-2 gap-3">
               {/* Date */}
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-500 mb-1.5">
                   Tanggal
                 </label>
                 <DatePicker
@@ -1073,7 +1073,7 @@ export function TransactionForm() {
               {/* Discount */}
               {editTx.type === "expense" ? (
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-500 mb-1.5">
                     Hemat / Diskon
                   </label>
                   <input
@@ -1092,7 +1092,7 @@ export function TransactionForm() {
             {editTx.categoryName !== "Transfer Masuk" &&
               editTx.categoryName !== "Transfer Keluar" && (
                 <div>
-                  <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-bold text-slate-500 mb-1.5">
                     Kategori
                   </label>
                   <CategorySelect
@@ -1111,7 +1111,7 @@ export function TransactionForm() {
 
             {/* Bank Account */}
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-500 mb-1.5">
                 Akun Bank
               </label>
               <select
@@ -1130,7 +1130,7 @@ export function TransactionForm() {
 
             {/* Description */}
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-500 mb-1.5">
                 Keterangan
               </label>
               <input
@@ -1171,7 +1171,7 @@ function ReimbursableCheckbox({ checked, onChange }: { checked: boolean; onChang
   return (
     <label
       className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
-        checked ? "border-sky-200 bg-sky-50/70" : "border-slate-200 bg-white hover:border-slate-300"
+ checked ? "border-sky-200 bg-sky-50/70" : "border-slate-200 bg-white hover:border-slate-300"
       }`}
     >
       <input

@@ -107,13 +107,13 @@ export function EcommerceView() {
       {/* Form Column */}
       <div className="lg:col-span-1 space-y-6">
         <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-4">
+          <h3 className="text-xs font-bold text-slate-800 mb-4">
             Catat Belanja Online
           </h3>
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Platform */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Platform E-Commerce
               </label>
               <select
@@ -133,7 +133,7 @@ export function EcommerceView() {
 
             {/* Item Name */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Nama Barang
               </label>
               <input
@@ -148,7 +148,7 @@ export function EcommerceView() {
 
             {/* Category */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Kategori Pengeluaran
               </label>
               <CategorySelect
@@ -161,7 +161,7 @@ export function EcommerceView() {
 
             {/* Amount */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Total Belanja
               </label>
               <input
@@ -177,7 +177,7 @@ export function EcommerceView() {
             <div className="grid grid-cols-2 gap-3">
               {/* Date */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Tanggal
                 </label>
                 <input
@@ -191,7 +191,7 @@ export function EcommerceView() {
 
               {/* Tenor / Installments */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Tenor (Cicilan)
                 </label>
                 <select
@@ -210,7 +210,7 @@ export function EcommerceView() {
 
             {/* Funding account */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Dibayar Menggunakan
               </label>
               <select
@@ -243,7 +243,7 @@ export function EcommerceView() {
         {/* Total stats */}
         <div className="bg-orange-50 border border-orange-100 rounded-2xl p-5 shadow-sm flex items-center justify-between">
           <div>
-            <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+            <p className="text-[10px] font-bold text-slate-400 ">
               Total Pengeluaran E-Commerce
             </p>
             <h3 className="text-xl font-black text-orange-700 mt-1">{formatRp(totalSpend)}</h3>
@@ -268,7 +268,7 @@ export function EcommerceView() {
                 <div className="space-y-1">
                   <div className="flex items-center gap-2">
                     <h4 className="font-extrabold text-slate-800 text-sm">{e.item_name}</h4>
-                    <span className="text-[8px] bg-orange-50 text-orange-600 border border-orange-100 px-2 py-0.5 rounded font-bold uppercase">
+                    <span className="text-[8px] bg-orange-50 text-orange-600 border border-orange-100 px-2 py-0.5 rounded font-bold ">
                       {e.platform}
                     </span>
                   </div>

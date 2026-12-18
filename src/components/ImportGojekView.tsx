@@ -179,7 +179,7 @@ export function ImportGojekView() {
     <div className="space-y-6">
       {/* Header */}
       <div className="rounded-3xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 p-6 text-white sm:p-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200">Import otomatis</p>
+        <p className="text-[11px] font-semibold text-emerald-200">Import otomatis</p>
         <h1 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">Import riwayat Gojek</h1>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-white/60">
           Di aplikasi Gojek: Profil → Riwayat transaksi → unduh PDF. Upload di sini, cek pratinjaunya, lalu simpan. Transaksi
@@ -202,7 +202,7 @@ export function ImportGojekView() {
               handleFile(e.dataTransfer.files?.[0]);
             }}
             className={`rounded-2xl border-2 border-dashed p-6 text-center transition ${
-              dragOver ? "border-emerald-400 bg-emerald-50" : "border-slate-200 bg-white"
+ dragOver ? "border-emerald-400 bg-emerald-50" : "border-slate-200 bg-white"
             }`}
           >
             <div className="mx-auto flex size-12 items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700">
@@ -229,7 +229,7 @@ export function ImportGojekView() {
 
           <div className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5">
             <div>
-              <label htmlFor="gojek-bank" className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <label htmlFor="gojek-bank" className="mb-1.5 block text-[10px] font-bold text-slate-400">
                 Dibayar dari rekening
               </label>
               <select
@@ -253,7 +253,7 @@ export function ImportGojekView() {
             </div>
 
             <div>
-              <label htmlFor="gojek-limit" className="mb-1.5 block text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <label htmlFor="gojek-limit" className="mb-1.5 block text-[10px] font-bold text-slate-400">
                 Limit reimburse kantor / bulan
               </label>
               <div className="flex gap-2">
@@ -339,7 +339,7 @@ export function ImportGojekView() {
                     <li
                       key={r.ref}
                       className={`rounded-2xl border p-4 transition ${
-                        r.duplicate ? "border-slate-100 bg-slate-50 opacity-60" : r.include ? "border-slate-200 bg-white" : "border-slate-100 bg-slate-50/60"
+ r.duplicate ? "border-slate-100 bg-slate-50 opacity-60" : r.include ? "border-slate-200 bg-white" : "border-slate-100 bg-slate-50/60"
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -380,7 +380,7 @@ export function ImportGojekView() {
                                 </div>
                                 <label
                                   className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl border px-3 py-2 text-xs font-semibold ${
-                                    r.reimbursable ? "border-sky-200 bg-sky-50 text-sky-800" : "border-slate-200 text-slate-600"
+ r.reimbursable ? "border-sky-200 bg-sky-50 text-sky-800" : "border-slate-200 text-slate-600"
                                   }`}
                                 >
                                   <input

@@ -61,37 +61,32 @@ export default function Page() {
   // Tab definitions
   const tabs = [
     { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
-    { id: "report", label: "Laporan Kategori", icon: FileText },
-    { id: "history", label: "Riwayat Transaksi", icon: History },
+    { id: "report", label: "Laporan kategori", icon: FileText },
+    { id: "history", label: "Riwayat transaksi", icon: History },
     ...(readOnly
       ? []
       : [
-          { id: "input", label: "Catat Transaksi", icon: PlusCircle },
+          { id: "input", label: "Catat transaksi", icon: PlusCircle },
           { id: "import", label: "Import Gojek", icon: FileUp },
         ]),
-    { id: "bank", label: "Rekening Bank", icon: Wallet },
-    { id: "portfolio", label: "Portofolio Aset", icon: PieChart },
-    { id: "ecommerce", label: "E-Commerce", icon: ShoppingBag },
-    { id: "subscription", label: "Tagihan Langganan", icon: Calendar },
-    { id: "installment", label: "Cicilan & Hutang", icon: Landmark },
-    { id: "pocket", label: "Pos Alokasi", icon: Split },
-    { id: "inventory", label: "Inventaris Barang", icon: Package },
-    { id: "budget", label: "Anggaran Kategori", icon: PiggyBank },
-    ...(isSuperadmin ? [{ id: "users", label: "Kelola User", icon: Users }] : []),
-    { id: "configuration", label: "Pengaturan & Kategori", icon: Settings },
+    { id: "bank", label: "Rekening bank", icon: Wallet },
+    { id: "portfolio", label: "Portofolio aset", icon: PieChart },
+    { id: "ecommerce", label: "E-commerce", icon: ShoppingBag },
+    { id: "subscription", label: "Tagihan langganan", icon: Calendar },
+    { id: "installment", label: "Cicilan & hutang", icon: Landmark },
+    { id: "pocket", label: "Pos alokasi", icon: Split },
+    { id: "inventory", label: "Inventaris barang", icon: Package },
+    { id: "budget", label: "Anggaran kategori", icon: PiggyBank },
+    ...(isSuperadmin ? [{ id: "users", label: "Kelola user", icon: Users }] : []),
+    { id: "configuration", label: "Pengaturan & kategori", icon: Settings },
   ];
 
   // Loading Screen
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-screen bg-slate-950 text-white font-sans">
-        <div className="relative flex items-center justify-center">
-          <div className="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-          <Wallet className="absolute w-6 h-6 text-emerald-400" />
-        </div>
-        <p className="mt-4 text-xs font-bold uppercase tracking-widest text-slate-400 animate-pulse">
-          Memuat Smart Wallet...
-        </p>
+      <div role="status" className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-fg">
+        <div className="size-8 animate-spin rounded-full border-2 border-line border-t-accent motion-reduce:animate-none" aria-hidden="true" />
+        <p className="text-sm text-fg-secondary">Memuat Smart Wallet...</p>
       </div>
     );
   }
@@ -141,7 +136,7 @@ export default function Page() {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50/50 font-sans text-slate-800">
+    <div className="flex min-h-screen bg-background font-sans text-fg">
       <AppNavigation tabs={tabs} activeTab={activeTab} onSelect={setActiveTab} />
 
       {/* MAIN CONTENT AREA */}
@@ -152,21 +147,21 @@ export default function Page() {
 
         {/* Global Error Banner */}
         {error && (
-          <div className="bg-rose-500 text-white text-xs font-bold px-6 py-3 flex justify-between items-center animate-pulse">
-            <span>⚠️ {error}</span>
+          <div role="alert" className="flex items-center justify-between gap-3 border-b border-line bg-surface px-6 py-3 text-sm text-danger">
+            <span>{error}</span>
             <button
               onClick={() => refreshData()}
-              className="px-3 py-1 bg-white/20 hover:bg-white/30 rounded border border-white/10 uppercase tracking-widest font-black text-[9px]"
+              className="shrink-0 rounded-xl border border-line-strong bg-surface px-3 py-1.5 text-sm font-medium text-fg hover:bg-surface-muted"
             >
-              Ulangi Sync
+              Coba sinkron lagi
             </button>
           </div>
         )}
 
         {/* Viewer: mode lihat saja (penyimpanan juga ditolak di server) */}
         {readOnly && (
-          <div className="bg-amber-50 border-b border-amber-100 text-amber-800 text-xs font-bold px-6 py-2.5 flex items-center gap-2">
-            <Eye className="w-3.5 h-3.5 shrink-0" />
+          <div className="flex items-center gap-2 border-b border-line bg-surface px-6 py-2.5 text-sm text-fg-secondary">
+            <Eye className="size-4 shrink-0 text-warning" strokeWidth={1.75} aria-hidden="true" />
             Mode lihat saja: akun Viewer tidak bisa menambah, mengubah, atau menghapus data.
           </div>
         )}

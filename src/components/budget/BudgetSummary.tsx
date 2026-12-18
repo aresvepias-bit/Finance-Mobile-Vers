@@ -69,7 +69,7 @@ export function BudgetSummary({
       {/* Toolbar */}
       <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Monitoring Anggaran</p>
+          <p className="text-[10px] font-bold text-slate-400">Monitoring Anggaran</p>
           <h3 className="text-lg font-black mt-0.5 capitalize">{formatMonthLabel(month)}</h3>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -130,7 +130,7 @@ export function BudgetSummary({
           </svg>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <span className="text-2xl font-black tabular-nums leading-none">{usage.usagePct}%</span>
-            <span className="text-[9px] font-bold uppercase tracking-wider text-slate-400 mt-1">terpakai</span>
+            <span className="text-[9px] font-bold text-slate-400 mt-1">terpakai</span>
           </div>
         </div>
 
@@ -179,7 +179,7 @@ function Stat({
 }) {
   return (
     <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3 min-w-0">
-      <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400 flex items-center gap-1">
+      <p className="text-[9px] font-bold text-slate-400 flex items-center gap-1">
         {icon && <Wallet className="w-3 h-3" />}
         {label}
       </p>

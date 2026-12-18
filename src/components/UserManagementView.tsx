@@ -114,7 +114,7 @@ export function UserManagementView() {
   };
 
   const inputCls = "w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white";
-  const labelCls = "block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5";
+  const labelCls = "block text-[10px] font-bold text-slate-400   mb-1.5";
   const roleCount = (role: Role) => users.filter((u) => u.role === role).length;
 
   return (
@@ -128,7 +128,7 @@ export function UserManagementView() {
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">{form.id ? "Ubah User" : "Tambah User"}</h3>
+                <h3 className="text-sm font-bold text-slate-800 ">{form.id ? "Ubah User" : "Tambah User"}</h3>
                 <p className="text-[10px] text-slate-400 mt-0.5">Semua user memakai data keuangan yang sama</p>
               </div>
             </div>
@@ -197,7 +197,7 @@ export function UserManagementView() {
                       type="button"
                       onClick={() => setForm({ ...form, role })}
                       className={`w-full text-left rounded-xl border px-3 py-2.5 transition-all ${
-                        active ? "border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500" : "border-slate-200 hover:bg-slate-50"
+ active ? "border-emerald-500 bg-emerald-50/60 ring-1 ring-emerald-500" : "border-slate-200 hover:bg-slate-50"
                       }`}
                     >
                       <span className="block text-xs font-bold text-slate-800">{ROLE_INFO[role].label}</span>
@@ -224,13 +224,13 @@ export function UserManagementView() {
         <div className="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg relative overflow-hidden">
           <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
           <div className="relative">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Total User</p>
+            <p className="text-[10px] font-bold text-slate-400">Total User</p>
             <p className="text-3xl font-black mt-1 tabular-nums">{loadingUsers ? "—" : users.length}</p>
           </div>
           <div className="relative grid grid-cols-3 gap-3 mt-5">
             {ROLES.map((role) => (
               <div key={role} className="rounded-xl bg-white/5 border border-white/10 px-3 py-2.5">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400 truncate">{ROLE_INFO[role].label}</p>
+                <p className="text-[9px] font-bold text-slate-400 truncate">{ROLE_INFO[role].label}</p>
                 <p className="text-sm font-black mt-1 tabular-nums">{loadingUsers ? "—" : roleCount(role)}</p>
               </div>
             ))}
@@ -249,18 +249,18 @@ export function UserManagementView() {
               const isSelf = u.username === user?.username;
               return (
                 <div key={u.id} className={`p-4 flex items-center gap-3 ${form.id === u.id ? "bg-emerald-50/40" : ""}`}>
-                  <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-black uppercase shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-100 text-slate-600 flex items-center justify-center text-sm font-black shrink-0">
                     {u.username.slice(0, 1)}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-sm font-bold text-slate-800 truncate">{u.username}</span>
-                      <span className={`text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md border ${ROLE_BADGE[u.role] || ROLE_BADGE.viewer}`}>
+                      <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-md border ${ROLE_BADGE[u.role] || ROLE_BADGE.viewer}`}>
                         {ROLE_INFO[u.role]?.label || u.role}
                       </span>
-                      {isSelf && <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100">Anda</span>}
+                      {isSelf && <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-100">Anda</span>}
                       {u.lockedUntil && (
-                        <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-100 flex items-center gap-1">
+                        <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-100 flex items-center gap-1">
                           <Lock className="w-2.5 h-2.5" /> Terkunci
                         </span>
                       )}

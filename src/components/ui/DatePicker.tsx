@@ -178,8 +178,8 @@ export function DatePicker({ value, onChange, className = "" }: DatePickerProps)
             {DAY_LABELS.map((lbl, idx) => (
               <span
                 key={idx}
-                className={`text-[9px] font-extrabold uppercase tracking-wider text-center ${
-                  idx === 0 ? "text-rose-500" : "text-slate-400"
+                className={`text-[9px] font-extrabold text-center ${
+ idx === 0 ? "text-rose-500" : "text-slate-400"
                 }`}
               >
                 {lbl}
@@ -199,8 +199,8 @@ export function DatePicker({ value, onChange, className = "" }: DatePickerProps)
                   type="button"
                   onClick={() => handleSelectDay(cell.dateStr)}
                   className={`py-1.5 text-[11px] font-bold rounded-lg transition-all text-center select-none ${
-                    !cell.isCurrentMonth
-                      ? "text-slate-300 hover:bg-slate-50 hover:text-slate-500"
+ !cell.isCurrentMonth
+ ? "text-slate-300 hover:bg-slate-50 hover:text-slate-500"
                       : isSelected
                       ? "bg-cyan-600 text-white shadow-md shadow-cyan-100 font-extrabold scale-105"
                       : isToday
@@ -219,14 +219,14 @@ export function DatePicker({ value, onChange, className = "" }: DatePickerProps)
             <button
               type="button"
               onClick={handleSelectToday}
-              className="text-[10px] font-extrabold text-cyan-600 hover:text-cyan-700 transition-colors uppercase tracking-wider"
+              className="text-[10px] font-extrabold text-cyan-600 hover:text-cyan-700 transition-colors "
             >
               Hari Ini
             </button>
             <button
               type="button"
               onClick={() => setIsOpen(false)}
-              className="text-[10px] font-extrabold text-slate-400 hover:text-slate-600 transition-colors uppercase tracking-wider"
+              className="text-[10px] font-extrabold text-slate-400 hover:text-slate-600 transition-colors "
             >
               Tutup
             </button>

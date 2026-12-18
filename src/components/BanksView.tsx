@@ -223,7 +223,7 @@ export function BanksView() {
   return (
     <div className="space-y-6">
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <div><p className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-700">MY MONEY</p><h1 className="text-3xl font-semibold tracking-tight text-slate-900">Rekening & dompet</h1><p className="mt-2 text-sm text-slate-500">Satu pandangan untuk semua saldo lo.</p></div>
+        <div><p className="mb-2 text-[10px] font-semibold text-emerald-700">MY MONEY</p><h1 className="text-3xl font-semibold tracking-tight text-slate-900">Rekening & dompet</h1><p className="mt-2 text-sm text-slate-500">Satu pandangan untuk semua saldo lo.</p></div>
         {editable && <button type="button" aria-haspopup="dialog" onClick={() => setIsAddOpen(true)} className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-800 px-5 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600"><PlusCircle className="size-4" />Tambah rekening</button>}
       </header>
 
@@ -233,7 +233,7 @@ export function BanksView() {
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-40 right-8 -z-10 size-80 rounded-full border border-emerald-200/10" />
           <div className="flex items-center justify-between gap-3"><p className="text-sm text-emerald-100/75">Total saldo bersih</p><div className="flex size-10 items-center justify-center rounded-full border border-white/10 bg-white/5"><Wallet className="size-5 text-emerald-200" /></div></div>
           <p className="my-4 break-words text-4xl font-medium tracking-tight tabular-nums sm:text-5xl">{formatRp(stats.assets - stats.debt)}</p>
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4"><span className="flex items-center gap-2 text-xs text-white/65"><Layers className="size-3.5" />{banks.length} rekening terdaftar</span><span className="text-[10px] uppercase tracking-[0.15em] text-emerald-200/60">Your money, in focus</span></div>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4"><span className="flex items-center gap-2 text-xs text-white/65"><Layers className="size-3.5" />{banks.length} rekening terdaftar</span><span className="text-[10px] text-emerald-200/60">Your money, in focus</span></div>
         </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
           <div className="flex min-w-0 items-center gap-3 rounded-[24px] border border-emerald-100 bg-emerald-50/70 p-4 sm:flex-row sm:items-center sm:justify-start sm:p-5"><span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700"><ArrowDownLeft className="size-5" /></span><div className="min-w-0"><p className="text-xs text-emerald-900/65">Aset likuid</p><p className="mt-1 break-words text-lg font-semibold tracking-tight text-emerald-900 tabular-nums sm:text-2xl">{formatRp(stats.assets)}</p></div></div>
@@ -389,7 +389,7 @@ export function BanksView() {
             <button
               type="submit"
               disabled={saving}
-              className="sm:col-span-2 w-full py-3 disabled:opacity-50 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-sm  transition-all flex items-center justify-center gap-2"
+              className="sm:col-span-2 w-full py-3 disabled:opacity-50 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2"
             >
               <PlusCircle className="w-4 h-4 shrink-0" />
               <span>{saving ? "Menyimpan..." : "Simpan rekening"}</span>
@@ -417,7 +417,7 @@ export function BanksView() {
       >
         <form onSubmit={handleEditSubmit} className="space-y-4">
           <div>
-            <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nama Rekening</label>
+            <label className="block text-[10px] font-bold text-slate-400 mb-1.5">Nama Rekening</label>
             <input
               required
               value={editName}
@@ -427,7 +427,7 @@ export function BanksView() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Nomor Rekening</label>
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">Nomor Rekening</label>
               <input
                 value={editNo}
                 onChange={(e) => setEditNo(e.target.value)}
@@ -436,7 +436,7 @@ export function BanksView() {
               />
             </div>
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">Dompet / Buku</label>
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">Dompet / Buku</label>
               <input
                 list="wallet-options-edit"
                 value={editWallet}

@@ -342,7 +342,7 @@ export function PortfolioView() {
             <button
               onClick={() => setActiveTab("deposits")}
               className={`flex-1 py-2.5 text-xs font-black rounded-lg transition-all z-10 flex items-center justify-center gap-1.5 ${
-                activeTab === "deposits" ? "text-cyan-700" : "text-slate-500 hover:text-slate-700"
+ activeTab === "deposits" ? "text-cyan-700" : "text-slate-500 hover:text-slate-700"
               }`}
             >
               <LockKeyhole className="w-3.5 h-3.5" />
@@ -351,7 +351,7 @@ export function PortfolioView() {
             <button
               onClick={() => setActiveTab("cryptos")}
               className={`flex-1 py-2.5 text-xs font-black rounded-lg transition-all z-10 flex items-center justify-center gap-1.5 ${
-                activeTab === "cryptos" ? "text-cyan-700" : "text-slate-500 hover:text-slate-700"
+ activeTab === "cryptos" ? "text-cyan-700" : "text-slate-500 hover:text-slate-700"
               }`}
             >
               <TrendingUp className="w-3.5 h-3.5" />
@@ -368,13 +368,13 @@ export function PortfolioView() {
                 <div className="p-2 bg-cyan-50 text-cyan-600 rounded-xl border border-cyan-100/80 shrink-0">
                   <Lock className="w-4 h-4" />
                 </div>
-                <h3 className="text-[10px] font-extrabold text-slate-800 uppercase tracking-wider">
+                <h3 className="text-[10px] font-extrabold text-slate-800 ">
                   Tambah Deposito
                 </h3>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Nama Deposito
                 </label>
                 <input
@@ -388,7 +388,7 @@ export function PortfolioView() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Akun Sumber Dana
                 </label>
                 <select
@@ -407,7 +407,7 @@ export function PortfolioView() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Nominal Penempatan
                 </label>
                 <input
@@ -422,7 +422,7 @@ export function PortfolioView() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                     Bunga (% p.a.)
                   </label>
                   <input
@@ -436,7 +436,7 @@ export function PortfolioView() {
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                     Tenor (Bulan)
                   </label>
                   <input
@@ -451,7 +451,7 @@ export function PortfolioView() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Tanggal Mulai
                 </label>
                 <DatePicker
@@ -474,13 +474,13 @@ export function PortfolioView() {
                 <div className="p-2 bg-cyan-50 text-cyan-600 rounded-xl border border-cyan-100/80 shrink-0">
                   <Coins className="w-4 h-4" />
                 </div>
-                <h3 className="text-[10px] font-extrabold text-slate-800 uppercase tracking-wider">
+                <h3 className="text-[10px] font-extrabold text-slate-800 ">
                   Tambah Aset Kripto
                 </h3>
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Nama Koin
                 </label>
                 <input
@@ -494,7 +494,7 @@ export function PortfolioView() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Jumlah (Quantity)
                 </label>
                 <input
@@ -509,7 +509,7 @@ export function PortfolioView() {
               </div>
 
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Nilai Rupiah Saat Ini
                 </label>
                 <input
@@ -542,14 +542,14 @@ export function PortfolioView() {
             {/* Active Depo */}
             <div
               className={`bg-white backdrop-blur-md rounded-3xl p-5 border border-slate-100/80 shadow-sm flex items-center gap-4 hover:border-slate-200 hover:shadow-md transition-all duration-700 ease-out transform ${
-                animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+ animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
               }`}
             >
               <div className="p-3 bg-cyan-500/10 text-cyan-600 rounded-2xl border border-cyan-500/20 shrink-0">
                 <Lock className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <p className="text-[10px] font-bold text-slate-400 ">
                   Total Deposito Aktif
                 </p>
                 <h3 className="text-lg font-black text-slate-800 mt-0.5">
@@ -560,7 +560,7 @@ export function PortfolioView() {
             {/* Est Monthly passive income */}
             <div
               className={`bg-white backdrop-blur-md rounded-3xl p-5 border border-slate-100/80 shadow-sm flex items-center gap-4 hover:border-slate-200 hover:shadow-md transition-all duration-700 ease-out transform ${
-                animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+ animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
               }`}
               style={{ transitionDelay: "40ms" }}
             >
@@ -568,7 +568,7 @@ export function PortfolioView() {
                 <ArrowUpRight className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <p className="text-[10px] font-bold text-slate-400 ">
                   Estimasi Bunga Bulanan
                 </p>
                 <h3 className="text-lg font-black text-slate-900 mt-0.5">
@@ -582,14 +582,14 @@ export function PortfolioView() {
             {/* Total crypto investment */}
             <div
               className={`bg-white backdrop-blur-md rounded-3xl p-5 border border-slate-100/80 shadow-sm flex items-center gap-4 hover:border-slate-200 hover:shadow-md transition-all duration-700 ease-out transform ${
-                animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+ animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
               }`}
             >
               <div className="p-3 bg-cyan-500/10 text-cyan-600 rounded-2xl border border-cyan-500/20 shrink-0">
                 <TrendingUp className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <p className="text-[10px] font-bold text-slate-400 ">
                   Total Investasi Kripto
                 </p>
                 <h3 className="text-lg font-black text-slate-800 mt-0.5">
@@ -600,7 +600,7 @@ export function PortfolioView() {
             {/* Diversity count */}
             <div
               className={`bg-white backdrop-blur-md rounded-3xl p-5 border border-slate-100/80 shadow-sm flex items-center gap-4 hover:border-slate-200 hover:shadow-md transition-all duration-700 ease-out transform ${
-                animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+ animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
               }`}
               style={{ transitionDelay: "40ms" }}
             >
@@ -608,7 +608,7 @@ export function PortfolioView() {
                 <PieChart className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                <p className="text-[10px] font-bold text-slate-400 ">
                   Aset Koin Berbeda
                 </p>
                 <h3 className="text-lg font-black text-slate-800 mt-0.5">
@@ -637,7 +637,7 @@ export function PortfolioView() {
                     key={d.id}
                     style={{ transitionDelay: `${index * 45}ms` }}
                     className={`bg-white rounded-3xl p-6 border border-slate-100 shadow-sm relative overflow-hidden group flex flex-col justify-between gap-4 transition-all duration-700 ease-out transform hover:-translate-y-0.5 hover:shadow-md ${
-                      !isActive ? "opacity-60 bg-slate-50/50" : ""
+ !isActive ? "opacity-60 bg-slate-50/50" : ""
                     } ${
                       animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
                     }`}
@@ -649,9 +649,9 @@ export function PortfolioView() {
                             {d.name}
                           </h4>
                           <span
-                            className={`text-[8px] uppercase tracking-wider font-extrabold px-2 py-0.5 rounded-full border ${
-                              isActive
-                                ? "bg-cyan-50 text-cyan-700 border-cyan-100"
+                            className={`text-[8px] font-extrabold px-2 py-0.5 rounded-full border ${
+ isActive
+ ? "bg-cyan-50 text-cyan-700 border-cyan-100"
                                 : "bg-slate-100 text-slate-500 border-slate-200"
                             }`}
                           >
@@ -685,23 +685,23 @@ export function PortfolioView() {
                     {/* Yield breakdown grid */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 bg-slate-50/50 rounded-2xl p-4 border border-slate-100/50">
                       <div>
-                        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Penempatan</p>
+                        <p className="text-[8px] font-bold text-slate-400 ">Penempatan</p>
                         <p className="text-xs font-extrabold text-slate-700 mt-0.5">
                           <AnimatedNumber value={Number(d.amount)} formatter={formatRp} />
                         </p>
                       </div>
                       <div>
-                        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Bunga Rate</p>
+                        <p className="text-[8px] font-bold text-slate-400 ">Bunga Rate</p>
                         <p className="text-xs font-extrabold text-slate-700 mt-0.5">{d.rate}% p.a.</p>
                       </div>
                       <div>
-                        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Bunga Bulanan</p>
+                        <p className="text-[8px] font-bold text-slate-400 ">Bunga Bulanan</p>
                         <p className="text-xs font-extrabold text-slate-900 mt-0.5">
                           <AnimatedNumber value={monthlyInterest} formatter={formatRp} />
                         </p>
                       </div>
                       <div>
-                        <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest">Estimasi Cair</p>
+                        <p className="text-[8px] font-bold text-slate-400 ">Estimasi Cair</p>
                         <p className="text-xs font-extrabold text-slate-800 mt-0.5">
                           <AnimatedNumber value={estYield} formatter={formatRp} />
                         </p>
@@ -726,8 +726,8 @@ export function PortfolioView() {
                           <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                             <div
                               className={`h-full rounded-full transition-all duration-1000 ${
-                                isMature
-                                  ? "bg-gradient-to-r from-emerald-400 to-teal-500"
+ isMature
+ ? "bg-gradient-to-r from-emerald-400 to-teal-500"
                                   : "bg-gradient-to-r from-cyan-400 to-indigo-500"
                               }`}
                               style={{ width: `${progress}%` }}
@@ -753,9 +753,9 @@ export function PortfolioView() {
                   key={c.id}
                   style={{ transitionDelay: `${index * 45}ms` }}
                   className={`bg-white rounded-3xl p-6 border border-slate-100 shadow-sm relative overflow-hidden group flex flex-col justify-between gap-4 transition-all duration-700 ease-out transform hover:-translate-y-0.5 hover:shadow-md ${getCryptoCardStyle(
-                    c.name
-                  )} ${
-                    animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
+ c.name
+ )} ${
+ animateCards ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
                   }`}
                 >
                   {/* Coin watermark symbol */}
@@ -769,7 +769,7 @@ export function PortfolioView() {
                         <h4 className="font-black text-slate-800 text-sm leading-tight">
                           {c.name}
                         </h4>
-                        <span className="text-[8px] uppercase tracking-wider font-extrabold bg-slate-50 text-slate-400 px-1.5 py-0.5 rounded border border-slate-100">
+                        <span className="text-[8px] font-extrabold bg-slate-50 text-slate-400 px-1.5 py-0.5 rounded border border-slate-100">
                           koin
                         </span>
                       </div>
@@ -797,7 +797,7 @@ export function PortfolioView() {
 
                   {/* Pricing and allocation indicator */}
                   <div className="mt-2 z-10">
-                    <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Nilai Portofolio</p>
+                    <p className="text-[9px] font-bold text-slate-400">Nilai Portofolio</p>
                     <p className="text-xl font-black text-slate-900 mt-0.5">
                       <AnimatedNumber value={Number(c.value_idr)} formatter={formatRp} />
                     </p>
@@ -813,8 +813,8 @@ export function PortfolioView() {
                       <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-1000 ${getCoinColorClass(
-                            c.name
-                          )}`}
+ c.name
+ )}`}
                           style={{ width: `${c.share}%` }}
                         />
                       </div>
@@ -839,7 +839,7 @@ export function PortfolioView() {
         {editCryptoItem && (
           <form onSubmit={handleEditCryptoSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-500 mb-1.5">
                 Jumlah Koin (Qty)
               </label>
               <input
@@ -853,7 +853,7 @@ export function PortfolioView() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-500 mb-1.5">
                 Nilai Rupiah Terkini
               </label>
               <input

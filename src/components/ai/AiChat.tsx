@@ -257,11 +257,10 @@ export function AiChat() {
           aria-label="Tanya Gemini"
           initial={{ scale: 0.8, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          whileHover={{ scale: 1.05 }}
-          whileTap={{ scale: 0.95 }}
-          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-40 flex h-12 items-center gap-2 rounded-full bg-slate-900 pl-4 pr-5 text-sm font-semibold text-white shadow-xl shadow-slate-900/25 print:hidden"
+          whileTap={{ scale: 0.97 }}
+          className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-40 flex h-12 min-w-12 items-center justify-center gap-2 rounded-full border border-line bg-surface-raised px-4 text-sm font-medium text-fg shadow-xl transition-colors hover:bg-surface-muted sm:pr-5 print:hidden"
         >
-          <Sparkles className="size-4 text-emerald-300" />
+          <Sparkles className="size-5 text-accent-strong" strokeWidth={1.75} aria-hidden="true" />
           <span className="hidden sm:inline">Tanya AI</span>
         </motion.button>
       )}

@@ -1,83 +1,120 @@
 @import "tailwindcss";
+/* HISOKA-ARC: token Arc UI (uiarc.dev, MIT). Tidak ber-layer, jadi skala --text-* dan --ease-* Arc
+   sengaja menggantikan nilai bawaan Tailwind: utilitas text-sm, text-base, dst. ikut skala Arc. */
+@import "../components/arc/foundation.css";
 
-:root {
-  --background: #f5f6f4;
-  --foreground: #1a1b19;
-}
-
+/* Jembatan Tailwind -> token semantik Arc. Pakai kelas ini di UI baru:
+   bg-surface, bg-surface-muted, text-fg, text-fg-secondary, text-fg-muted, border-line,
+   text-accent-strong, bg-accent-subtle, text-success/warning/danger, font-heading. */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-body);
+  --font-heading: var(--font-display);
   --font-mono: var(--font-geist-mono);
 
-  /* Abu-abu netral & hitam lembut (charcoal): kontras nyaman, tidak kebiruan */
-  --color-slate-50: #f5f6f4;
-  --color-slate-100: #ecedea;
-  --color-slate-200: #dcddd9;
-  --color-slate-300: #c3c4bf;
-  --color-slate-400: #86877f;
-  --color-slate-500: #5f605a;
-  --color-slate-600: #474843;
-  --color-slate-700: #333430;
-  --color-slate-800: #222320;
-  --color-slate-900: #1a1b19;
-  --color-slate-950: #121311;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-muted: var(--surface-muted);
+  --color-fg: var(--foreground);
+  --color-fg-secondary: var(--text-secondary);
+  --color-fg-muted: var(--text-muted);
+  --color-line: var(--border);
+  --color-line-subtle: var(--border-subtle);
+  --color-line-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-strong: var(--accent-strong);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-accent-fg: var(--accent-foreground);
+  --color-control-on: var(--control-on);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
 
-  /* Aksen hijau muda segar (tidak neon): emerald, cyan & teal diarahkan ke palet yang sama */
-  --color-emerald-50: #effaf2;
-  --color-emerald-100: #daf4e1;
-  --color-emerald-200: #b6e8c4;
-  --color-emerald-300: #86d69e;
-  --color-emerald-400: #4fbe72;
-  --color-emerald-500: #2fa656;
-  --color-emerald-600: #248a46;
-  --color-emerald-700: #1f6f3a;
-  --color-emerald-800: #1c5831;
-  --color-emerald-900: #18482a;
-  --color-emerald-950: #0a2815;
-  --color-cyan-50: #effaf2;
-  --color-cyan-100: #daf4e1;
-  --color-cyan-200: #b6e8c4;
-  --color-cyan-300: #86d69e;
-  --color-cyan-400: #4fbe72;
-  --color-cyan-500: #2fa656;
-  --color-cyan-600: #248a46;
-  --color-cyan-700: #1f6f3a;
-  --color-cyan-800: #1c5831;
-  --color-cyan-900: #18482a;
-  --color-cyan-950: #0a2815;
-  --color-teal-50: #effaf2;
-  --color-teal-100: #daf4e1;
-  --color-teal-200: #b6e8c4;
-  --color-teal-300: #86d69e;
-  --color-teal-400: #4fbe72;
-  --color-teal-500: #2fa656;
-  --color-teal-600: #248a46;
-  --color-teal-700: #1f6f3a;
-  --color-teal-800: #1c5831;
-  --color-teal-900: #18482a;
-  --color-teal-950: #0a2815;
-}
+  /* Arc: hanya bobot 400 dan 500. Kelas lama (semibold/bold/black) ikut jadi 500. */
+  --font-weight-semibold: 500;
+  --font-weight-bold: 500;
+  --font-weight-extrabold: 500;
+  --font-weight-black: 500;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Radius konsentris Arc: kontrol 14, panel 20, permukaan 24 */
+  --radius-xl: var(--radius-control);
+  --radius-2xl: var(--radius-panel);
+  --radius-3xl: var(--radius-surface);
+
+  /* Kartu bertumpu pada border 1px tanpa bayangan; bayangan hanya untuk lapisan melayang */
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: var(--shadow-floating);
+  --shadow-xl: var(--shadow-floating);
+  --shadow-2xl: var(--shadow-floating);
+
+  /* Ramp abu lama dipetakan ke abu netral Arc (tanpa rona), supaya menu yang belum dirombak ikut kalem */
+  --color-slate-50: oklch(97.8% 0 0);
+  --color-slate-100: oklch(95.8% 0 0);
+  --color-slate-200: oklch(93.5% 0 0);
+  --color-slate-300: oklch(84% 0 0);
+  --color-slate-400: oklch(59% 0 0);
+  --color-slate-500: oklch(46% 0 0);
+  --color-slate-600: oklch(40% 0 0);
+  --color-slate-700: oklch(34% 0 0);
+  --color-slate-800: oklch(23% 0 0);
+  --color-slate-900: oklch(15% 0 0);
+  --color-slate-950: oklch(12% 0 0);
+
+  /* Hijau aksen Arc (data-accent="green"); emerald, cyan & teal diarahkan ke ramp yang sama.
+     600 = --accent-strong supaya teks putih di atas tombol tetap kontras (> 5:1). */
+  --color-emerald-50: #ebfaf3;
+  --color-emerald-100: #d2f4e5;
+  --color-emerald-200: #a6e9cd;
+  --color-emerald-300: #6fd9b0;
+  --color-emerald-400: #33c792;
+  --color-emerald-500: #0d9e69;
+  --color-emerald-600: #087c54;
+  --color-emerald-700: #066a48;
+  --color-emerald-800: #05553a;
+  --color-emerald-900: #04452f;
+  --color-emerald-950: #022519;
+  --color-cyan-50: #ebfaf3;
+  --color-cyan-100: #d2f4e5;
+  --color-cyan-200: #a6e9cd;
+  --color-cyan-300: #6fd9b0;
+  --color-cyan-400: #33c792;
+  --color-cyan-500: #0d9e69;
+  --color-cyan-600: #087c54;
+  --color-cyan-700: #066a48;
+  --color-cyan-800: #05553a;
+  --color-cyan-900: #04452f;
+  --color-cyan-950: #022519;
+  --color-teal-50: #ebfaf3;
+  --color-teal-100: #d2f4e5;
+  --color-teal-200: #a6e9cd;
+  --color-teal-300: #6fd9b0;
+  --color-teal-400: #33c792;
+  --color-teal-500: #0d9e69;
+  --color-teal-600: #087c54;
+  --color-teal-700: #066a48;
+  --color-teal-800: #05553a;
+  --color-teal-900: #04452f;
+  --color-teal-950: #022519;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body);
+  letter-spacing: var(--tracking-body);
+  line-height: var(--leading-body);
 }
 
 /* Custom CSS Animations */
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -106,7 +143,7 @@ body {
 }
 
 .animate-fade-in-up {
-  animation: fadeInUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeInUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 
 .animate-scale-in {
@@ -126,11 +163,11 @@ body {
   background: transparent;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: rgba(100, 116, 139, 0.2);
+  background: color-mix(in oklab, var(--foreground) 18%, transparent);
   border-radius: 9999px;
 }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-  background: rgba(47, 166, 86, 0.45);
+  background: color-mix(in oklab, var(--accent) 45%, transparent);
 }
 
 @keyframes slideDown {

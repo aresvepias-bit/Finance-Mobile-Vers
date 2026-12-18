@@ -17,8 +17,8 @@ export function InlineHelp({
   const [open, setOpen] = useState(false);
   const trigger =
     tone === "dark"
-      ? "text-white/50 hover:bg-white/10 hover:text-white"
-      : "text-slate-400 hover:bg-emerald-50 hover:text-emerald-700";
+      ? "text-white/60 hover:bg-white/10 hover:text-white"
+      : "text-fg-muted hover:bg-surface-muted hover:text-fg";
 
   return (
     <Tooltip.Provider delay={150}>
@@ -27,13 +27,13 @@ export function InlineHelp({
           type="button"
           aria-label={label}
           onClick={() => setOpen(true)}
-          className={`inline-flex size-6 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-emerald-500 ${trigger}`}
+          className={`inline-flex size-6 shrink-0 items-center justify-center rounded-lg transition-colors ${trigger}`}
         >
-          <Info className="size-3.5" />
+          <Info className="size-4" strokeWidth={1.75} aria-hidden="true" />
         </Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Positioner side="top" align="start" sideOffset={8} className="z-[110]">
-            <Tooltip.Popup className="max-w-[min(320px,calc(100vw-32px))] rounded-xl border border-slate-700 bg-slate-900 px-4 py-3 text-left text-xs font-normal leading-relaxed text-slate-100 shadow-xl outline-none">
+            <Tooltip.Popup className="max-w-[min(320px,calc(100vw-32px))] rounded-2xl border border-line bg-surface-raised px-4 py-3 text-left text-sm font-normal text-fg-secondary shadow-xl outline-none">
               {children}
             </Tooltip.Popup>
           </Tooltip.Positioner>

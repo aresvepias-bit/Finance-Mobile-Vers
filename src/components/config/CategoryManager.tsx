@@ -129,7 +129,7 @@ export function CategoryManager() {
       <div
         key={cat.id}
         className={`flex items-center gap-2.5 p-2 rounded-xl bg-white border border-slate-100 hover:border-slate-200 hover:shadow-sm transition-all group ${
-          opts.isChild ? `ml-6 border-l-2 ${TAB_STYLE[activeType].border}` : ""
+ opts.isChild ? `ml-6 border-l-2 ${TAB_STYLE[activeType].border}` : ""
         }`}
       >
         {opts.isChild ? (
@@ -238,7 +238,7 @@ export function CategoryManager() {
           <Layers className="w-5 h-5" />
         </div>
         <div>
-          <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Manajemen Kategori</h3>
+          <h3 className="text-sm font-bold text-slate-800 ">Manajemen Kategori</h3>
           <p className="text-[10px] text-slate-400 mt-0.5">Kategori utama & subkategori untuk semua fitur</p>
         </div>
       </div>
@@ -251,7 +251,7 @@ export function CategoryManager() {
             type="button"
             onClick={() => switchType(t.value)}
             className={`flex-1 py-2 text-[11px] font-bold rounded-lg transition-all flex items-center justify-center gap-1.5 ${
-              activeType === t.value ? `bg-white shadow-sm ${TAB_STYLE[t.value].active}` : "text-slate-500 hover:text-slate-800"
+ activeType === t.value ? `bg-white shadow-sm ${TAB_STYLE[t.value].active}` : "text-slate-500 hover:text-slate-800"
             }`}
           >
             <span className={`w-1.5 h-1.5 rounded-full ${TAB_STYLE[t.value].dot}`} />
@@ -265,7 +265,7 @@ export function CategoryManager() {
       <form onSubmit={handleAdd} className="bg-slate-50/60 p-3 rounded-xl border border-slate-100 space-y-2.5 mb-4">
         <div className="grid grid-cols-2 gap-2.5">
           <div>
-            <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+            <label className="block text-[9px] font-bold text-slate-400 mb-1">
               Nama Kategori
             </label>
             <input
@@ -278,7 +278,7 @@ export function CategoryManager() {
             />
           </div>
           <div>
-            <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+            <label className="block text-[9px] font-bold text-slate-400 mb-1">
               Subkategori dari
             </label>
             <CategorySelect

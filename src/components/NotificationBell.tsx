@@ -31,10 +31,10 @@ const KIND_ICON: Record<NotifKind, LucideIcon> = {
 };
 
 const TONE_ICON: Record<NotifTone, string> = {
-  info: "bg-sky-50 text-sky-700",
-  success: "bg-emerald-50 text-emerald-700",
-  warning: "bg-amber-50 text-amber-700",
-  danger: "bg-rose-50 text-rose-700",
+  info: "text-info",
+  success: "text-success",
+  warning: "text-warning",
+  danger: "text-danger",
 };
 
 function readStoredIds(): string[] {
@@ -132,22 +132,22 @@ export function NotificationBell({
 
   const trigger =
     variant === "dark"
-      ? "size-8 rounded-xl text-slate-400 hover:bg-white/10 hover:text-white focus-visible:outline-emerald-300"
-      : "size-11 rounded-xl bg-slate-100 text-slate-600 focus-visible:outline-emerald-600";
+      ? "size-9 rounded-xl text-fg-muted hover:bg-surface-muted hover:text-fg"
+      : "size-11 rounded-xl border border-line bg-surface text-fg-secondary hover:bg-surface-muted";
 
   return (
     <Popover.Root open={open} onOpenChange={setOpen}>
       <Popover.Trigger
         aria-label={unread.length > 0 ? `Notifikasi, ${unread.length} belum dibaca` : "Notifikasi"}
         title="Notifikasi"
-        className={`relative flex shrink-0 items-center justify-center transition focus-visible:outline-2 focus-visible:outline-offset-2 ${trigger}`}
+        className={`relative flex shrink-0 items-center justify-center transition-colors ${trigger}`}
       >
-        <Bell className={variant === "dark" ? "size-4" : "size-5"} />
+        <Bell className={variant === "dark" ? "size-4" : "size-5"} strokeWidth={1.75} aria-hidden="true" />
         {unread.length > 0 && (
           <span
             aria-hidden
-            className={`absolute flex min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold leading-4 text-white ring-2 ${
-              variant === "dark" ? "-right-1 -top-1 ring-slate-900" : "right-1 top-1 ring-slate-100"
+            className={`absolute flex min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-medium leading-4 text-white tabular-nums ring-2 ${
+              variant === "dark" ? "-right-0.5 -top-0.5 ring-surface" : "right-1 top-1 ring-surface"
             }`}
           >
             {unread.length > 9 ? "9+" : unread.length}
@@ -162,12 +162,12 @@ export function NotificationBell({
           collisionPadding={12}
           className="z-[100]"
         >
-          <Popover.Popup className="flex max-h-[min(34rem,calc(100dvh-6rem))] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-800 shadow-2xl shadow-slate-900/15 outline-none">
-            <div className="flex items-center gap-2 border-b border-slate-100 px-4 py-3">
-              <Popover.Title className="flex-1 text-sm font-bold text-slate-900">
+          <Popover.Popup className="flex max-h-[min(34rem,calc(100dvh-6rem))] w-[min(23rem,calc(100vw-1.5rem))] flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised text-fg shadow-xl outline-none">
+            <div className="flex items-center gap-2 border-b border-line-subtle px-4 py-3">
+              <Popover.Title className="flex-1 text-sm font-medium text-fg">
                 Notifikasi
                 {unread.length > 0 && (
-                  <span className="ml-2 rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold text-rose-600">
+                  <span className="ml-2 font-normal text-fg-muted">
                     {unread.length} baru
                   </span>
                 )}
@@ -176,15 +176,15 @@ export function NotificationBell({
                 <button
                   type="button"
                   onClick={() => markRead(unread.map((n) => n.id))}
-                  className="flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-emerald-500"
+                  className="flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-sm font-medium text-accent-strong transition-colors hover:bg-surface-muted"
                 >
-                  <CheckCheck className="size-3.5" />
+                  <CheckCheck className="size-4" strokeWidth={1.75} aria-hidden="true" />
                   Tandai dibaca
                 </button>
               )}
             </div>
 
-            <ul className="custom-scrollbar min-h-0 flex-1 divide-y divide-slate-100 overflow-y-auto">
+            <ul className="custom-scrollbar min-h-0 flex-1 divide-y divide-line-subtle overflow-y-auto">
               {notifications.map((n) => {
                 const Icon = KIND_ICON[n.kind];
                 const isUnread = !readSet.has(n.id);
@@ -197,27 +197,25 @@ export function NotificationBell({
                         setOpen(false);
                         onSelect(n.tab);
                       }}
-                      className={`flex w-full gap-3 px-4 py-3 text-left transition hover:bg-slate-50 focus-visible:bg-slate-50 focus-visible:outline-none ${
-                        isUnread ? "bg-emerald-50/40" : ""
+                      className={`flex w-full gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-muted ${
+                        isUnread ? "bg-accent-subtle/40" : ""
                       }`}
                     >
-                      <span className={`mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl ${TONE_ICON[n.tone]}`}>
-                        <Icon className="size-4" />
-                      </span>
+                      <Icon className={`mt-0.5 size-4 shrink-0 ${TONE_ICON[n.tone]}`} strokeWidth={1.75} aria-hidden="true" />
                       <span className="min-w-0 flex-1">
-                        <span className={`block text-[13px] leading-snug ${isUnread ? "font-bold text-slate-900" : "font-medium text-slate-600"}`}>
+                        <span className={`block text-sm ${isUnread ? "font-medium text-fg" : "text-fg-secondary"}`}>
                           {n.title}
                         </span>
-                        <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{n.body}</span>
+                        <span className="mt-0.5 block text-sm text-fg-muted">{n.body}</span>
                       </span>
-                      {isUnread && <span aria-label="Belum dibaca" className="mt-2 size-2 shrink-0 rounded-full bg-emerald-500" />}
+                      {isUnread && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-accent"><span className="sr-only">Belum dibaca</span></span>}
                     </button>
                   </li>
                 );
               })}
             </ul>
 
-            <p className="border-t border-slate-100 bg-slate-50 px-4 py-2 text-[10px] leading-relaxed text-slate-400">
+            <p className="border-t border-line-subtle px-4 py-2.5 text-xs text-fg-muted">
               Dihitung dari data lo setiap kali dibuka. Tagihan muncul 3 hari sebelum jatuh tempo.
             </p>
           </Popover.Popup>

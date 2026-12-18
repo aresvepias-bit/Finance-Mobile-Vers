@@ -186,7 +186,7 @@ export function ConfigView() {
               <Zap className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+              <h3 className="text-sm font-bold text-slate-800 ">
                 Template Pengeluaran Rutin
               </h3>
               <p className="text-[10px] text-slate-400 mt-0.5">
@@ -198,7 +198,7 @@ export function ConfigView() {
           <form onSubmit={handleFcSubmit} className="space-y-3">
             <div className="grid grid-cols-3 gap-3">
               <div className="col-span-2">
-                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[9px] font-bold text-slate-400 mb-1">
                   Nama Template
                 </label>
                 <input
@@ -211,7 +211,7 @@ export function ConfigView() {
                 />
               </div>
               <div>
-                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[9px] font-bold text-slate-400 mb-1">
                   Nominal
                 </label>
                 <input
@@ -227,7 +227,7 @@ export function ConfigView() {
 
             <div className="flex gap-2">
               <div className="flex-1">
-                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[9px] font-bold text-slate-400 mb-1">
                   Kategori
                 </label>
                 <CategorySelect
@@ -282,7 +282,7 @@ export function ConfigView() {
               <ShoppingBag className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+              <h3 className="text-sm font-bold text-slate-800 ">
                 Platform E-Commerce
               </h3>
               <p className="text-[10px] text-slate-400 mt-0.5">Atur platform toko & online belanja</p>
@@ -292,7 +292,7 @@ export function ConfigView() {
           <form onSubmit={handlePlatSubmit} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[9px] font-bold text-slate-400 mb-1">
                   Platform
                 </label>
                 <input
@@ -305,7 +305,7 @@ export function ConfigView() {
                 />
               </div>
               <div>
-                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[9px] font-bold text-slate-400 mb-1">
                   Nama Toko <span className="text-slate-300">(Opsional)</span>
                 </label>
                 <input
@@ -358,7 +358,7 @@ export function ConfigView() {
               <User className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+              <h3 className="text-sm font-bold text-slate-800 ">
                 Profil & Keamanan
               </h3>
               <p className="text-[10px] text-slate-400 mt-0.5">Ubah email login, username, dan password</p>
@@ -368,7 +368,7 @@ export function ConfigView() {
           <form onSubmit={handleProfileSubmit} className="space-y-3">
             <div className="grid grid-cols-2 gap-3">
               <div className="col-span-2">
-                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[9px] font-bold text-slate-400 mb-1">
                   Email Login
                 </label>
                 <input
@@ -380,7 +380,7 @@ export function ConfigView() {
                 />
               </div>
               <div>
-                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[9px] font-bold text-slate-400 mb-1">
                   Username Baru
                 </label>
                 <input
@@ -392,7 +392,7 @@ export function ConfigView() {
                 />
               </div>
               <div>
-                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[9px] font-bold text-slate-400 mb-1">
                   Password Baru
                 </label>
                 <input
@@ -406,7 +406,7 @@ export function ConfigView() {
                 />
               </div>
               <div className="col-span-2">
-                <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                <label className="block text-[9px] font-bold text-slate-400 mb-1">
                   Password Saat Ini <span className="normal-case font-semibold text-slate-300">(wajib untuk ganti email/password)</span>
                 </label>
                 <input

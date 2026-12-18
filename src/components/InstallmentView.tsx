@@ -176,7 +176,7 @@ export function InstallmentView() {
   const payCalc = payTarget ? computeInstallment(payTarget) : null;
   const inputCls =
     "w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white";
-  const labelCls = "block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5";
+  const labelCls = "block text-[10px] font-bold text-slate-400   mb-1.5";
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -189,7 +189,7 @@ export function InstallmentView() {
                 <Landmark className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">
+                <h3 className="text-sm font-bold text-slate-800 ">
                   {form.id ? "Ubah Cicilan" : "Tambah Cicilan"}
                 </h3>
                 <p className="text-[10px] text-slate-400 mt-0.5">KPR, kendaraan, pinjaman, dll</p>
@@ -298,7 +298,7 @@ export function InstallmentView() {
             {/* Autodebet: cicilan yang jatuh tempo dicatat terbayar otomatis */}
             <label
               className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${
-                form.autoDebit ? "border-emerald-200 bg-emerald-50/70" : "border-slate-200 bg-white hover:border-slate-300"
+ form.autoDebit ? "border-emerald-200 bg-emerald-50/70" : "border-slate-200 bg-white hover:border-slate-300"
               }`}
             >
               <input
@@ -340,19 +340,19 @@ export function InstallmentView() {
       <div className="lg:col-span-2 space-y-6">
         <div className="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-lg relative overflow-hidden">
           <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
-          <p className="relative text-[10px] font-bold uppercase tracking-widest text-slate-400">Total Sisa Hutang Cicilan</p>
+          <p className="relative text-[10px] font-bold text-slate-400">Total Sisa Hutang Cicilan</p>
           <p className="relative text-3xl font-black mt-1 tabular-nums">{formatRp(summary.remainingDebt)}</p>
           <div className="relative mt-4 grid grid-cols-3 gap-3">
             <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Cicilan / bln</p>
+              <p className="text-[9px] font-bold text-slate-400">Cicilan / bln</p>
               <p className="text-sm sm:text-base font-black mt-1 truncate tabular-nums">{formatRp(summary.monthlyTotal)}</p>
             </div>
             <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Aktif</p>
+              <p className="text-[9px] font-bold text-slate-400">Aktif</p>
               <p className="text-sm sm:text-base font-black mt-1">{summary.activeCount} cicilan</p>
             </div>
             <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Telat Bayar</p>
+              <p className="text-[9px] font-bold text-slate-400">Telat Bayar</p>
               <p className={`text-sm sm:text-base font-black mt-1 ${summary.overdueCount > 0 ? "text-rose-400" : ""}`}>
                 {summary.overdueCount}x
               </p>

@@ -36,7 +36,7 @@ export function BudgetGroupCard({ group: g, formatRp, onEdit, onDelete }: Budget
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <h4 className="font-extrabold text-slate-800 text-sm leading-tight truncate">{g.rootName}</h4>
-            <span className={`text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md ring-1 ${style.badge}`}>
+            <span className={`text-[9px] font-extrabold px-1.5 py-0.5 rounded-md ring-1 ${style.badge}`}>
               {BUDGET_STATUS_LABEL[status]}
             </span>
           </div>

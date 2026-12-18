@@ -1,10 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { AppStateProvider } from "@/hooks/useAppState";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Arc UI: Geist untuk judul besar (--font-display), Inter untuk teks & kontrol (--font-body)
+const geist = Geist({
+  variable: "--font-geist",
+  subsets: ["latin"],
+});
+
+const inter = Inter({
+  variable: "--font-inter",
   subsets: ["latin"],
 });
 
@@ -18,9 +24,9 @@ export const metadata: Metadata = {
   description: "Aplikasi keuangan pribadi modern yang melacak pengeluaran, anggaran, portofolio, dan langganan.",
 };
 
-// Warna bilah browser HP mengikuti latar gelap; viewportFit supaya safe-area (notch) terbaca
+// Warna bilah browser HP mengikuti latar terang Arc; viewportFit supaya safe-area (notch) terbaca
 export const viewport: Viewport = {
-  themeColor: "#020617",
+  themeColor: "#ffffff",
   viewportFit: "cover",
 };
 
@@ -32,9 +38,10 @@ export default function RootLayout({
   return (
     <html
       lang="id"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      data-accent="green"
+      className={`${geist.variable} ${inter.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-slate-50/50">
+      <body className="min-h-full flex flex-col bg-background">
         <AppStateProvider>{children}</AppStateProvider>
       </body>
     </html>

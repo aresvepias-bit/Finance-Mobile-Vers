@@ -47,7 +47,7 @@ export function PocketCard({ pocket: p, formatRp, onDeposit, onWithdraw, onEdit,
       </div>
 
       <div className="mt-4">
-        <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Saldo Pos</p>
+        <p className="text-[9px] font-bold text-slate-400">Saldo Pos</p>
         <p className={`text-xl font-black tabular-nums ${p.balance < 0 ? "text-rose-600" : "text-slate-900"}`}>{formatRp(p.balance)}</p>
       </div>
 
@@ -87,7 +87,7 @@ export function PocketCard({ pocket: p, formatRp, onDeposit, onWithdraw, onEdit,
         <button
           type="button"
           onClick={() => setShowHistory((v) => !v)}
-          className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600"
+          className="w-full flex items-center justify-between text-[10px] font-bold text-slate-400 hover:text-slate-600"
         >
           <span>Riwayat ({p.entries.length})</span>
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showHistory ? "rotate-180" : ""}`} />

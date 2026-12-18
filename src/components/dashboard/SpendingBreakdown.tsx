@@ -2,10 +2,10 @@
 
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ChevronDown, PieChart, TrendingDown, TrendingUp } from "lucide-react";
-import { CategoryIcon } from "@/components/ui/categoryVisuals";
+import { ArrowUpRight, ChevronDown, TrendingDown, TrendingUp } from "lucide-react";
 import { SYSTEM_CATEGORY_NAMES } from "@/lib/categories";
-import { Bar, CountUp, DetailButton, Donut, Empty, inView, palette, panel, rise, SectionTitle, stagger } from "./motionKit";
+import { motionTokens } from "@/components/arc/lib/motion-tokens";
+import { Bar, CountUp, DetailButton, Donut, Empty, inView, palette, panel, rise, SectionTitle, stagger, tones } from "./motionKit";
 
 interface TxLike {
   id: string;
@@ -120,13 +120,12 @@ export function SpendingBreakdown({
   const activeRow = active != null ? data.rows[active] : null;
 
   return (
-    <motion.section variants={rise} {...inView} className={`${panel} group/section p-5 sm:p-6 ${className}`}>
+    <motion.section variants={rise} {...inView} className={`${panel} p-5 sm:p-6 ${className}`}>
       <SectionTitle
-        icon={PieChart}
         title="Ke mana uang lo pergi"
         subtitle={`Komposisi pengeluaran ${monthLabel}`}
         help={`Pengeluaran bulan terpilih per kategori (tanpa transfer). Lima terbesar ditampilkan, sisanya digabung jadi Lainnya. Panah membandingkan dengan ${prevMonthName}. Arahkan atau klik kategori untuk melihat transaksi terbesarnya.`}
-        action={<DetailButton onClick={() => onSwitchTab("report")}>Laporan</DetailButton>}
+        action={<DetailButton onClick={() => onSwitchTab("report")}>Buka laporan</DetailButton>}
       />
 
       {hideNumbers ? (
@@ -136,21 +135,10 @@ export function SpendingBreakdown({
       ) : (
         <>
           {/* Kalimat ringkas: kategori terbesar + total vs bulan lalu */}
-          <motion.div
-            variants={rise}
-            className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-slate-100 bg-gradient-to-r from-slate-50 to-white px-4 py-3 text-xs text-slate-600"
-          >
-            <span className="flex min-w-0 items-center gap-2">
-              <span
-                className="flex size-7 shrink-0 items-center justify-center rounded-lg"
-                style={{ backgroundColor: `${color(0)}1f`, color: color(0) }}
-              >
-                <CategoryIcon name={top.name} className="size-3.5" />
-              </span>
-              <span>
-                <span className="font-semibold text-slate-900">{top.name}</span> makan{" "}
-                <span className="font-semibold text-slate-900">{pct((top.amount / data.total) * 100)}</span> pengeluaran lo
-              </span>
+          <motion.div variants={rise} className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-fg-secondary">
+            <span>
+              <span className="font-medium text-fg">{top.name}</span> makan{" "}
+              <span className="font-medium tabular-nums text-fg">{pct((top.amount / data.total) * 100)}</span> pengeluaran lo
             </span>
             {totalDelta != null && (
               <DeltaPill delta={totalDelta} hide={hideNumbers} suffix={`total vs ${prevMonthName}`} />
@@ -171,43 +159,41 @@ export function SpendingBreakdown({
                   {activeRow ? (
                     <motion.div
                       key={activeRow.name}
-                      initial={{ opacity: 0, scale: 0.92 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.92 }}
-                      transition={{ duration: 0.18 }}
+                      initial={{ opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -3, transition: { duration: motionTokens.duration.exit } }}
+                      transition={{ duration: motionTokens.duration.standard }}
                       className="flex flex-col items-center"
                     >
-                      <span className="max-w-[8.5rem] truncate text-[10px] font-semibold uppercase tracking-wider" style={{ color: color(active!) }}>
-                        {activeRow.name}
-                      </span>
-                      <span className="mt-0.5 max-w-[9rem] truncate text-base font-semibold tabular-nums text-slate-900">
+                      <span className="max-w-[8.5rem] truncate text-xs text-fg-secondary">{activeRow.name}</span>
+                      <span className="mt-0.5 max-w-[9rem] truncate text-base font-medium tabular-nums text-fg">
                         {formatRp(activeRow.amount)}
                       </span>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-xs text-fg-muted">
                         {pct((activeRow.amount / data.total) * 100)} · {activeRow.count} transaksi
                       </span>
                     </motion.div>
                   ) : (
                     <motion.div
                       key="total"
-                      initial={{ opacity: 0, scale: 0.92 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.92 }}
-                      transition={{ duration: 0.18 }}
+                      initial={{ opacity: 0, y: 3 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -3, transition: { duration: motionTokens.duration.exit } }}
+                      transition={{ duration: motionTokens.duration.standard }}
                       className="flex flex-col items-center"
                     >
-                      <span className="text-[10px] font-medium uppercase tracking-wider text-slate-400">Total</span>
-                      <span className="mt-0.5 max-w-[9rem] truncate text-base font-semibold tabular-nums text-slate-900">
+                      <span className="text-xs text-fg-secondary">Total</span>
+                      <span className="mt-0.5 max-w-[9rem] truncate text-base font-medium tabular-nums text-fg">
                         <CountUp value={data.total} format={formatRp} />
                       </span>
-                      <span className="text-[10px] text-slate-400">{data.categoryCount} kategori</span>
+                      <span className="text-xs text-fg-muted">{data.categoryCount} kategori</span>
                     </motion.div>
                   )}
                 </AnimatePresence>
               </Donut>
             </div>
 
-            <motion.ul variants={stagger(0.06)} {...inView} className="w-full min-w-0 flex-1 space-y-1">
+            <motion.ul variants={stagger()} {...inView} className="w-full min-w-0 flex-1 space-y-0.5">
               {data.rows.map((row, i) => {
                 const share = data.total > 0 ? (row.amount / data.total) * 100 : 0;
                 const delta = row.prev > 0 ? ((row.amount - row.prev) / row.prev) * 100 : null;
@@ -219,40 +205,35 @@ export function SpendingBreakdown({
                     variants={rise}
                     onMouseEnter={() => setHover(i)}
                     onMouseLeave={() => setHover(null)}
-                    className={`rounded-xl transition-[background-color,opacity] duration-200 ${dim ? "opacity-45" : ""} ${isOpen ? "bg-slate-50 ring-1 ring-slate-100" : "hover:bg-slate-50/70"}`}
+                    className={`rounded-2xl transition-[background-color,opacity] duration-150 ${dim ? "opacity-45" : ""} ${isOpen ? "bg-surface-muted" : "hover:bg-surface-muted"}`}
                   >
                     <button
                       type="button"
                       aria-expanded={isOpen}
                       onClick={() => setOpen(isOpen ? null : i)}
-                      className="w-full rounded-xl px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-emerald-500"
+                      className="w-full rounded-2xl px-3 py-2.5 text-left"
                     >
                       <div className="flex items-center gap-3">
-                        <span
-                          className="flex size-8 shrink-0 items-center justify-center rounded-lg"
-                          style={{ backgroundColor: `${color(i)}1f`, color: color(i) }}
-                        >
-                          <CategoryIcon name={row.children ? "Lainnya" : row.name} className="size-4" />
-                        </span>
+                        <span aria-hidden="true" className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: color(i) }} />
                         <span className="min-w-0 flex-1">
-                          <span className="flex items-center justify-between gap-3 text-xs">
-                            <span className="min-w-0 truncate font-medium text-slate-700">{row.name}</span>
+                          <span className="flex items-center justify-between gap-3 text-sm">
+                            <span className="min-w-0 truncate text-fg">{row.name}</span>
                             <span className="shrink-0 tabular-nums">
-                              <span className="font-semibold text-slate-900">{formatRp(row.amount)}</span>
-                              <span className="ml-1.5 text-slate-400">{pct(share)}</span>
+                              <span className="font-medium text-fg">{formatRp(row.amount)}</span>
+                              <span className="ml-1.5 text-fg-muted">{pct(share)}</span>
                             </span>
                           </span>
                           <span className="mt-1.5 flex items-center gap-2">
-                            <Bar value={share} color={color(i)} className="h-1.5 flex-1" delay={0.1 + Math.min(i, 8) * 0.06} />
-                            <span className={`flex shrink-0 items-center justify-end gap-1 text-[10px] ${data.prevTotal > 0 ? "w-[5.5rem]" : ""}`}>
+                            <Bar value={share} color={color(i)} className="h-1.5 flex-1" delay={0.05 + Math.min(i, 8) * 0.035} />
+                            <span className={`flex shrink-0 items-center justify-end gap-1 text-xs ${data.prevTotal > 0 ? "w-[5.5rem]" : ""}`}>
                               {/* Perbandingan hanya bila bulan lalu ada pengeluaran tercatat */}
                               {data.prevTotal > 0 &&
                                 (delta != null ? (
                                   <DeltaPill delta={delta} hide={hideNumbers} compact />
                                 ) : (
-                                  <span className="rounded-full bg-sky-50 px-1.5 py-0.5 font-semibold text-sky-700">baru</span>
+                                  <span className={`rounded-full px-1.5 py-0.5 font-medium ${tones.blue}`}>Baru</span>
                                 ))}
-                              <ChevronDown className={`size-3.5 text-slate-400 transition-transform ${isOpen ? "rotate-180" : ""}`} />
+                              <ChevronDown className={`size-4 text-fg-muted transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`} strokeWidth={1.75} aria-hidden="true" />
                             </span>
                           </span>
                         </span>
@@ -265,11 +246,11 @@ export function SpendingBreakdown({
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: "auto", opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}
-                          transition={{ duration: 0.25 }}
+                          transition={motionTokens.spring.smooth}
                           className="overflow-hidden"
                         >
-                          <div className="px-3 pb-3 pl-14">
-                            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                          <div className="px-3 pb-3 pl-[2.125rem]">
+                            <p className="mb-1.5 text-xs text-fg-muted">
                               {row.children ? "Kategori di dalamnya" : `Terbesar dari ${row.count} transaksi`}
                               {row.prev > 0 && ` · ${prevMonthName} ${formatRp(row.prev)}`}
                             </p>
@@ -285,21 +266,22 @@ export function SpendingBreakdown({
                                     amount: Number(t.amount) || 0,
                                   }))
                               ).map((item) => (
-                                <li key={item.key} className="flex items-baseline justify-between gap-3 text-xs">
-                                  <span className="min-w-0 truncate text-slate-600">
-                                    {item.sub && <span className="mr-1.5 text-slate-400 tabular-nums">{item.sub}</span>}
+                                <li key={item.key} className="flex items-baseline justify-between gap-3 text-sm">
+                                  <span className="min-w-0 truncate text-fg-secondary">
+                                    {item.sub && <span className="mr-1.5 text-fg-muted tabular-nums">{item.sub}</span>}
                                     {item.label}
                                   </span>
-                                  <span className="shrink-0 font-semibold tabular-nums text-slate-800">{formatRp(item.amount)}</span>
+                                  <span className="shrink-0 font-medium tabular-nums text-fg">{formatRp(item.amount)}</span>
                                 </li>
                               ))}
                             </ul>
                             <button
                               type="button"
                               onClick={() => onSwitchTab("history")}
-                              className="mt-2 text-[11px] font-semibold text-emerald-700 hover:text-emerald-900"
+                              className="-ml-2 mt-1 inline-flex min-h-9 items-center gap-1 rounded-xl px-2 text-sm font-medium text-accent-strong hover:bg-accent-subtle"
                             >
-                              Lihat semua di Riwayat Transaksi →
+                              Buka riwayat transaksi
+                              <ArrowUpRight className="size-4" strokeWidth={1.75} aria-hidden="true" />
                             </button>
                           </div>
                         </motion.div>
@@ -321,16 +303,18 @@ function DeltaPill({ delta, hide, suffix, compact }: { delta: number; hide: bool
   const up = delta > 0;
   const flat = Math.abs(delta) < 1;
   const Icon = up ? TrendingUp : TrendingDown;
-  const tone = flat ? "bg-slate-100 text-slate-500" : up ? "bg-rose-50 text-rose-600" : "bg-emerald-50 text-emerald-700";
+  // Status: pengeluaran naik = perlu dicermati (bahaya), turun = baik (sukses)
+  const tone = flat ? "bg-surface-muted text-fg-secondary" : up ? tones.rose : tones.emerald;
   const value = hide ? "••%" : `${Math.abs(Math.round(delta))}%`;
   return (
     <span
       title={suffix ? undefined : "Dibanding bulan lalu"}
-      className={`inline-flex items-center gap-0.5 rounded-full font-semibold tabular-nums ${tone} ${compact ? "px-1.5 py-0.5" : "px-2 py-1 text-[11px]"}`}
+      className={`inline-flex items-center gap-0.5 rounded-full font-medium tabular-nums ${tone} ${compact ? "px-1.5 py-0.5 text-xs" : "px-2 py-0.5 text-xs"}`}
     >
-      {!flat && <Icon className={compact ? "size-2.5" : "size-3"} />}
+      {!flat && <Icon className="size-3" strokeWidth={1.75} aria-hidden="true" />}
+      <span className="sr-only">{flat ? "" : up ? "Naik " : "Turun "}</span>
       {flat ? "sama" : value}
-      {suffix && <span className="ml-0.5 font-medium">{suffix}</span>}
+      {suffix && <span className="ml-0.5 font-normal">{suffix}</span>}
     </span>
   );
 }

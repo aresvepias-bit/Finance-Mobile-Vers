@@ -22,7 +22,7 @@ export function AuthShell({
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-48 -left-48 size-[38rem] rounded-full border-[80px] border-emerald-200/[0.04]" />
         <div className="relative flex items-center gap-3"><div className="flex size-11 items-center justify-center rounded-2xl bg-emerald-200 text-emerald-950"><Wallet className="size-6" /></div><span className="text-lg font-bold tracking-tight">Smart Wallet<span className="text-emerald-300">.</span></span></div>
         <div className="relative my-12 max-w-lg">
-          <p className="mb-6 text-xs font-semibold uppercase tracking-[0.22em] text-emerald-200">A little clarity. Every day.</p>
+          <p className="mb-6 text-xs font-semibold text-emerald-200">A little clarity. Every day.</p>
           <h2 className="text-5xl font-medium leading-[1.12] tracking-tight xl:text-6xl">Keuangan rapi.<br /><span className="text-emerald-200">Pikiran tenang.</span></h2>
           <p className="mt-6 max-w-sm text-base leading-relaxed text-white/60">Dari pengeluaran harian sampai rencana masa depan. Semua punya tempat, dalam satu dashboard.</p>
           <div className="mt-10 rounded-3xl border border-white/10 bg-white/[0.04] p-6">
@@ -36,7 +36,7 @@ export function AuthShell({
       <section className="flex min-w-0 flex-col justify-center px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] sm:px-12 lg:px-14">
         <div className="mx-auto w-full max-w-sm">
           <div className="mb-12 flex items-center gap-3 lg:hidden"><div className="flex size-10 items-center justify-center rounded-2xl bg-emerald-200 text-emerald-950"><Wallet className="size-5" /></div><span className="font-bold">Smart Wallet<span className="text-emerald-300">.</span></span></div>
-          <header className="mb-8 animate-fade-in-up"><p className="mb-3 text-[11px] font-semibold uppercase tracking-[0.2em] text-emerald-300">Ruang keuangan pribadi lo</p><h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1><p className="mt-3 text-sm leading-relaxed text-slate-400">{subtitle}</p></header>
+          <header className="mb-8 animate-fade-in-up"><p className="mb-3 text-[11px] font-semibold text-emerald-300">Ruang keuangan pribadi lo</p><h1 className="text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">{title}</h1><p className="mt-3 text-sm leading-relaxed text-slate-400">{subtitle}</p></header>
           {children}
           <footer className="mt-8 space-y-5 text-center text-xs leading-relaxed text-slate-400">{footer}<p className="flex items-center justify-center gap-2 border-t border-white/10 pt-6"><ShieldCheck className="size-4 shrink-0 text-emerald-300" />Satu tempat untuk keuangan pribadi lo.</p></footer>
         </div>

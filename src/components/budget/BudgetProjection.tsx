@@ -85,7 +85,7 @@ export function BudgetProjection() {
   const axisLabel = (n: number) => (hideNumbers ? "•••" : compactRp(n));
 
   const inputCls = "w-full rounded-xl border border-slate-200 p-2.5 text-sm font-bold focus:ring-2 focus:ring-emerald-500 outline-none bg-white";
-  const labelCls = "block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5";
+  const labelCls = "block text-[10px] font-bold text-slate-400   mb-1.5";
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -97,7 +97,7 @@ export function BudgetProjection() {
               <TrendingUp className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Rencana Pemasukan</h3>
+              <h3 className="text-sm font-bold text-slate-800 ">Rencana Pemasukan</h3>
               <p className="text-[10px] text-slate-400 mt-0.5">Dipakai untuk bulan yang belum berjalan</p>
             </div>
           </div>
@@ -155,20 +155,20 @@ export function BudgetProjection() {
         {/* Ringkasan setahun */}
         <div className="bg-slate-900 text-white rounded-2xl px-5 py-4 shadow-lg relative overflow-hidden opacity-0 animate-fade-in-up">
           <div className="absolute -right-16 -top-24 w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
-          <p className="relative text-[9px] font-bold uppercase tracking-widest text-slate-400">
+          <p className="relative text-[9px] font-bold text-slate-400">
             Proyeksi {formatMonthLabel(startMonth)} – {endMonth && formatMonthLabel(endMonth)}
           </p>
           <div className="relative mt-2 grid grid-cols-3 gap-4">
             <div>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Pengeluaran</p>
+              <p className="text-[9px] font-bold text-slate-400">Pengeluaran</p>
               <p className="text-lg sm:text-xl font-black tabular-nums tracking-tight">{formatRp(Math.round(projection.totalExpense))}</p>
             </div>
             <div>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Pemasukan</p>
+              <p className="text-[9px] font-bold text-slate-400">Pemasukan</p>
               <p className="text-lg sm:text-xl font-black tabular-nums tracking-tight">{formatRp(Math.round(projection.totalIncome))}</p>
             </div>
             <div>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Tabungan</p>
+              <p className="text-[9px] font-bold text-slate-400">Tabungan</p>
               <p className={`text-lg sm:text-xl font-black tabular-nums tracking-tight ${projection.totalSavings < 0 ? "text-rose-400" : "text-emerald-300"}`}>
                 {formatRp(Math.round(projection.totalSavings))}
               </p>
@@ -189,7 +189,7 @@ export function BudgetProjection() {
             {/* Grafik 12 bulan */}
             <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm opacity-0 animate-fade-in-up" style={{ animationDelay: "80ms" }}>
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Pengeluaran vs Pemasukan per Bulan</h4>
+                <h4 className="text-xs font-bold text-slate-800 ">Pengeluaran vs Pemasukan per Bulan</h4>
                 <div className="flex items-center gap-4 text-[10px] font-semibold text-slate-500">
                   <span className="flex items-center gap-1.5">
                     <span className="w-2.5 h-2.5 rounded-sm" style={{ background: EXPENSE_COLOR }} /> Pengeluaran
@@ -255,11 +255,11 @@ export function BudgetProjection() {
                           {isHover && (
                             <div
                               className={`absolute bottom-full mb-2 z-10 w-48 rounded-xl bg-slate-900 text-white p-3 shadow-xl text-[11px] pointer-events-none ${
-                                i > 8 ? "right-0" : i < 3 ? "left-0" : "left-1/2 -translate-x-1/2"
+ i > 8 ? "right-0" : i < 3 ? "left-0" : "left-1/2 -translate-x-1/2"
                               }`}
                             >
                               <p className="font-extrabold capitalize">{formatMonthLabel(m.month)}</p>
-                              <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">
+                              <p className="text-[9px] text-slate-400 font-bold ">
                                 {m.source === "actual" ? "Realisasi" : "Rencana"}
                               </p>
                               <div className="mt-2 space-y-1 tabular-nums">
@@ -292,7 +292,7 @@ export function BudgetProjection() {
               <button
                 type="button"
                 onClick={() => setShowTable((v) => !v)}
-                className="mt-4 flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-slate-600"
+                className="mt-4 flex items-center gap-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-600"
               >
                 <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showTable ? "rotate-180" : ""}`} />
                 Tabel bulanan
@@ -301,7 +301,7 @@ export function BudgetProjection() {
                 <div className="mt-2 overflow-x-auto">
                   <table className="w-full text-xs tabular-nums">
                     <thead>
-                      <tr className="text-[9px] uppercase tracking-wider text-slate-400 text-right">
+                      <tr className="text-[9px] text-slate-400 text-right">
                         <th className="text-left py-2 font-bold">Bulan</th>
                         <th className="py-2 font-bold">Pengeluaran</th>
                         <th className="py-2 font-bold">Pemasukan</th>
@@ -313,7 +313,7 @@ export function BudgetProjection() {
                         <tr key={m.month} className="border-t border-slate-100 text-right">
                           <td className="text-left py-2 font-bold text-slate-700 capitalize">
                             {formatMonthLabel(m.month)}
-                            {m.source === "actual" && <span className="ml-1.5 text-[9px] font-bold text-slate-400 uppercase">realisasi</span>}
+                            {m.source === "actual" && <span className="ml-1.5 text-[9px] font-bold text-slate-400 ">realisasi</span>}
                           </td>
                           <td className="py-2 text-slate-700">{formatRp(Math.round(m.expense))}</td>
                           <td className="py-2 text-slate-700">{formatRp(Math.round(m.income))}</td>
@@ -328,7 +328,7 @@ export function BudgetProjection() {
 
             {/* Per kategori */}
             <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm opacity-0 animate-fade-in-up" style={{ animationDelay: "160ms" }}>
-              <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Anggaran Setahun per Kategori</h4>
+              <h4 className="text-xs font-bold text-slate-800 ">Anggaran Setahun per Kategori</h4>
               <div className="mt-3 divide-y divide-slate-100">
                 {projection.categoriesAnnual.map((c) => {
                   const share = projection.totalExpense > 0 ? (c.annual / projection.categoriesAnnual.reduce((s, x) => s + x.annual, 0)) * 100 : 0;
@@ -359,7 +359,7 @@ export function BudgetProjection() {
 
               {projection.extras.length > 0 && (
                 <div className="mt-4 pt-3 border-t border-dashed border-slate-200">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Komitmen di luar budget (ikut dihitung)</p>
+                  <p className="text-[10px] font-bold text-slate-400">Komitmen di luar budget (ikut dihitung)</p>
                   <div className="mt-2 space-y-1.5">
                     {projection.extras.map((x) => (
                       <div key={x.name + x.kind} className="flex items-center justify-between text-xs">

@@ -142,7 +142,7 @@ export function ReportView() {
         {/* Header */}
         <motion.header variants={rise} initial="hidden" animate="show" className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-700">
+            <p className="text-[11px] font-semibold text-emerald-700">
               Laporan kategori{walletFilter !== "all" ? ` · Dompet ${walletFilter}` : ""}
             </p>
             <h1 className="mt-1 text-2xl font-semibold tracking-tight text-slate-900">{monthName(period)}</h1>
@@ -383,10 +383,10 @@ function CategoryList({
                   aria-expanded={isOpen}
                   onClick={() => setOpen(isOpen ? null : id)}
                   className={`flex w-full items-center gap-3 px-5 py-3 text-left transition-colors focus-visible:bg-slate-50 focus-visible:outline-none ${
-                    isOpen ? "bg-slate-50" : "hover:bg-slate-50/70"
+ isOpen ? "bg-slate-50" : "hover:bg-slate-50/70"
                   }`}
                 >
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: `${color}1f`, color }}>
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: `color-mix(in oklab, ${color} 12%, transparent)`, color }}>
                     <CategoryIcon name={g.name} className="size-4" />
                   </span>
                   <span className="min-w-0 flex-1">

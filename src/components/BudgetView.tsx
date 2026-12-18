@@ -169,7 +169,7 @@ export function BudgetView() {
           type="button"
           onClick={() => setView(id)}
           className={`px-4 py-2 rounded-lg text-xs font-bold transition-all duration-200 ${
-            view === id ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"
+ view === id ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:text-slate-800"
           }`}
         >
           {label}
@@ -199,7 +199,7 @@ export function BudgetView() {
               <Target className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Set Anggaran</h3>
+              <h3 className="text-sm font-bold text-slate-800 ">Set Anggaran</h3>
               <p className="text-[10px] text-slate-400 mt-0.5">Batas belanja per kategori tiap bulan</p>
             </div>
           </div>
@@ -207,7 +207,7 @@ export function BudgetView() {
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Month */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Bulan
               </label>
               <input
@@ -221,7 +221,7 @@ export function BudgetView() {
 
             {/* Category */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Kategori Pengeluaran
               </label>
               <CategorySelect
@@ -238,7 +238,7 @@ export function BudgetView() {
 
             {/* Amount */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Limit Anggaran
               </label>
               <input
@@ -254,7 +254,7 @@ export function BudgetView() {
 
             {/* Note */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Catatan <span className="normal-case font-semibold text-slate-300">(opsional)</span>
               </label>
               <input
@@ -303,7 +303,7 @@ export function BudgetView() {
           <>
             {/* Sort control */}
             <div className="flex items-center justify-between">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+              <p className="text-[10px] font-bold text-slate-400">
                 {usage.groups.length} kategori dianggarkan
               </p>
               <div className="flex bg-slate-100 p-0.5 rounded-lg">
@@ -318,7 +318,7 @@ export function BudgetView() {
                     type="button"
                     onClick={() => setSortMode(mode)}
                     className={`px-2.5 py-1 text-[10px] font-bold rounded-md transition-all ${
-                      sortMode === mode ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"
+ sortMode === mode ? "bg-white text-slate-800 shadow-sm" : "text-slate-500 hover:text-slate-700"
                     }`}
                   >
                     {label}
@@ -350,7 +350,7 @@ export function BudgetView() {
                   <AlertCircle className="w-4 h-4" />
                 </div>
                 <div>
-                  <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wider">Pengeluaran Tanpa Budget</h4>
+                  <h4 className="text-xs font-bold text-slate-800 ">Pengeluaran Tanpa Budget</h4>
                   <p className="text-[10px] text-slate-400 mt-0.5">Belum ada limit, klik untuk memasang budget</p>
                 </div>
               </div>

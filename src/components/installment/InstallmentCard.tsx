@@ -40,18 +40,18 @@ export function InstallmentCard({ inst, formatRp, onPay, onEdit, onDelete, onUnd
           <div className="flex items-center gap-2 flex-wrap">
             <h4 className="font-extrabold text-slate-800 text-sm leading-tight truncate">{inst.name}</h4>
             {c.isPaidOff ? (
-              <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md ring-1 bg-emerald-50 text-emerald-700 ring-emerald-100">
+              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md ring-1 bg-emerald-50 text-emerald-700 ring-emerald-100">
                 Lunas
               </span>
             ) : c.overdueCount > 0 ? (
-              <span className="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md ring-1 bg-rose-50 text-rose-700 ring-rose-100">
+              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-md ring-1 bg-rose-50 text-rose-700 ring-rose-100">
                 Telat {c.overdueCount}x
               </span>
             ) : null}
             {inst.auto_debit_from && !c.isPaidOff && (
               <span
                 title={`Autodebet aktif sejak ${inst.auto_debit_from}`}
-                className="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 rounded-md ring-1 bg-emerald-50 text-emerald-700 ring-emerald-100"
+                className="inline-flex items-center gap-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md ring-1 bg-emerald-50 text-emerald-700 ring-emerald-100"
               >
                 <Repeat className="w-2.5 h-2.5" /> Autodebet
               </span>
@@ -84,11 +84,11 @@ export function InstallmentCard({ inst, formatRp, onPay, onEdit, onDelete, onUnd
       {/* Sisa hutang */}
       <div className="mt-4 flex items-end justify-between gap-3">
         <div>
-          <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Sisa Hutang</p>
+          <p className="text-[9px] font-bold text-slate-400">Sisa Hutang</p>
           <p className="text-xl font-black text-slate-900 tabular-nums">{formatRp(c.remainingDebt)}</p>
         </div>
         <div className="text-right">
-          <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Cicilan / bln</p>
+          <p className="text-[9px] font-bold text-slate-400">Cicilan / bln</p>
           <p className="text-sm font-black text-slate-800 tabular-nums">{formatRp(c.monthly)}</p>
         </div>
       </div>
@@ -148,7 +148,7 @@ export function InstallmentCard({ inst, formatRp, onPay, onEdit, onDelete, onUnd
         <button
           type="button"
           onClick={() => setShowHistory((v) => !v)}
-          className="w-full flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600"
+          className="w-full flex items-center justify-between text-[10px] font-bold text-slate-400 hover:text-slate-600"
         >
           <span>
             Riwayat bayar di aplikasi ({inst.payments.length})

@@ -159,7 +159,7 @@ export function SubscriptionView() {
   }, [active]);
   const nextBill = active[0];
 
-  const labelCls = "block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5";
+  const labelCls = "block text-[10px] font-bold text-slate-400   mb-1.5";
   const inputCls = "w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white";
 
   const renderCard = (s: (typeof withDue)[number], idx: number) => {
@@ -180,14 +180,14 @@ export function SubscriptionView() {
         key={s.id}
         style={{ animationDelay: `${80 + idx * 60}ms` }}
         className={`group bg-white rounded-2xl p-4 sm:p-5 border border-slate-100 shadow-sm opacity-0 animate-fade-in-up transition-[box-shadow,border-color,transform] duration-300 hover:shadow-md hover:border-slate-200 hover:-translate-y-0.5 ${
-          !isActive ? "bg-slate-50/60" : ""
+ !isActive ? "bg-slate-50/60" : ""
         }`}
       >
         <div className="flex items-center gap-4">
           {/* Tanggal jatuh tempo berikutnya */}
           <div className={`w-14 h-14 rounded-2xl flex flex-col items-center justify-center shrink-0 leading-none ${dateTone}`}>
             <span className="text-lg font-black">{s.next?.getDate() ?? "–"}</span>
-            <span className="text-[9px] font-bold uppercase mt-0.5">
+            <span className="text-[9px] font-bold mt-0.5">
               {s.next?.toLocaleString("id-ID", { month: "short" }) ?? ""}
             </span>
           </div>
@@ -198,7 +198,7 @@ export function SubscriptionView() {
                 {initialsOf(s.name)}
               </span>
               <h4 className={`font-extrabold text-sm truncate ${isActive ? "text-slate-800" : "text-slate-500"}`}>{s.name}</h4>
-              <span className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">
+              <span className="flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500">
                 <Repeat className="w-2.5 h-2.5" />
                 {s.billing_cycle === "yearly" ? "Tahunan" : "Bulanan"}
               </span>
@@ -231,7 +231,7 @@ export function SubscriptionView() {
               >
                 <span
                   className={`absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform duration-300 ${
-                    isActive ? "translate-x-4" : ""
+ isActive ? "translate-x-4" : ""
                   }`}
                 />
               </button>
@@ -259,7 +259,7 @@ export function SubscriptionView() {
               <BellRing className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">Tambah Langganan</h3>
+              <h3 className="text-sm font-bold text-slate-800 ">Tambah Langganan</h3>
               <p className="text-[10px] text-slate-400 mt-0.5">Pengingat tagihan rutin</p>
             </div>
           </div>
@@ -298,7 +298,7 @@ export function SubscriptionView() {
                       type="button"
                       onClick={() => setBillingCycle(val)}
                       className={`flex-1 rounded-lg text-xs font-bold transition-all ${
-                        billingCycle === val ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
+ billingCycle === val ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700"
                       }`}
                     >
                       {label}
@@ -354,17 +354,17 @@ export function SubscriptionView() {
           <div className="absolute -right-16 -top-24 w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
           <div className="relative flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
             <div>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Tagihan Langganan / Bulan</p>
+              <p className="text-[9px] font-bold text-slate-400">Tagihan Langganan / Bulan</p>
               <p className="text-2xl font-black tabular-nums tracking-tight leading-tight">{formatRp(Math.round(summary.perMonth))}</p>
             </div>
             <div className="flex items-center gap-6 text-right">
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Per Tahun</p>
+                <p className="text-[9px] font-bold text-slate-400">Per Tahun</p>
                 <p className="text-xs font-black tabular-nums mt-0.5">{formatRp(summary.perYear)}</p>
               </div>
               <div className="w-px h-7 bg-white/10" />
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Aktif</p>
+                <p className="text-[9px] font-bold text-slate-400">Aktif</p>
                 <p className="text-xs font-black mt-0.5">{active.length} layanan</p>
               </div>
             </div>
@@ -377,7 +377,7 @@ export function SubscriptionView() {
               <span className="text-slate-400 tabular-nums">{formatRp(Number(nextBill.amount))}</span>
               <span
                 className={`ml-auto shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                  nextBill.daysLeft <= 3 ? "bg-rose-500/20 text-rose-300" : "bg-emerald-500/15 text-emerald-300"
+ nextBill.daysLeft <= 3 ? "bg-rose-500/20 text-rose-300" : "bg-emerald-500/15 text-emerald-300"
                 }`}
               >
                 {formatDueLabel(nextBill.daysLeft)}
@@ -405,7 +405,7 @@ export function SubscriptionView() {
             <button
               type="button"
               onClick={() => setShowInactive((v) => !v)}
-              className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 hover:text-slate-600 px-1"
+              className="flex items-center gap-1.5 text-[10px] font-bold text-slate-400 hover:text-slate-600 px-1"
             >
               <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showInactive ? "rotate-180" : ""}`} />
               Nonaktif ({inactive.length})

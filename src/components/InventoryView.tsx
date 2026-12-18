@@ -190,11 +190,11 @@ export function InventoryView() {
       <div className="lg:col-span-1 space-y-6">
         {/* Filters */}
         <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm space-y-3">
-          <h3 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
+          <h3 className="text-xs font-bold text-slate-400 mb-2">
             Filter Aset
           </h3>
           <div>
-            <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+            <label className="block text-[9px] font-bold text-slate-400 mb-1">
               Kategori
             </label>
             <CategorySelect
@@ -208,7 +208,7 @@ export function InventoryView() {
           </div>
 
           <div>
-            <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+            <label className="block text-[9px] font-bold text-slate-400 mb-1">
               Kondisi Barang
             </label>
             <select
@@ -226,13 +226,13 @@ export function InventoryView() {
 
         {/* Add asset form */}
         <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
-          <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider mb-4">
+          <h3 className="text-xs font-bold text-slate-800 mb-4">
             Catat Aset Baru
           </h3>
           <form onSubmit={handleSubmit} className="space-y-4">
             {/* Name */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Nama Barang
               </label>
               <input
@@ -247,7 +247,7 @@ export function InventoryView() {
 
             {/* Category */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Kategori Aset
               </label>
               <CategorySelect
@@ -260,7 +260,7 @@ export function InventoryView() {
 
             {/* Price */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Harga Pembelian
               </label>
               <input
@@ -276,7 +276,7 @@ export function InventoryView() {
             <div className="grid grid-cols-2 gap-3">
               {/* Date */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Tanggal Beli
                 </label>
                 <input
@@ -290,7 +290,7 @@ export function InventoryView() {
 
               {/* Lifespan */}
               <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                   Masa Pakai (Bulan)
                 </label>
                 <input
@@ -306,7 +306,7 @@ export function InventoryView() {
 
             {/* Condition */}
             <div>
-              <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[10px] font-bold text-slate-400 mb-1.5">
                 Kondisi Fisik
               </label>
               <select
@@ -337,22 +337,22 @@ export function InventoryView() {
           <div className="absolute -right-16 -top-24 w-56 h-56 rounded-full bg-emerald-500/10 blur-3xl pointer-events-none" />
           <div className="relative flex flex-wrap items-center justify-between gap-x-8 gap-y-3">
             <div>
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Nilai Aset Sekarang</p>
+              <p className="text-[9px] font-bold text-slate-400">Nilai Aset Sekarang</p>
               <p className="text-2xl font-black tabular-nums tracking-tight leading-tight">{formatRp(Math.round(depSummary.book))}</p>
             </div>
             <div className="flex items-center gap-6 text-right">
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Harga Beli</p>
+                <p className="text-[9px] font-bold text-slate-400">Harga Beli</p>
                 <p className="text-xs font-black tabular-nums mt-0.5">{formatRp(depSummary.cost)}</p>
               </div>
               <div className="w-px h-7 bg-white/10" />
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Penyusutan</p>
+                <p className="text-[9px] font-bold text-slate-400">Penyusutan</p>
                 <p className="text-xs font-black tabular-nums mt-0.5 text-rose-300">−{formatRp(Math.round(depSummary.accumulated))}</p>
               </div>
               <div className="w-px h-7 bg-white/10" />
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Susut / Bulan</p>
+                <p className="text-[9px] font-bold text-slate-400">Susut / Bulan</p>
                 <p className="text-xs font-black tabular-nums mt-0.5">{formatRp(Math.round(depSummary.monthly))}</p>
               </div>
             </div>
@@ -388,8 +388,8 @@ export function InventoryView() {
                           {item.item_name}
                         </h4>
                         <span
-                          className={`text-[8px] uppercase tracking-wider font-bold px-2 py-0.5 rounded border ${
-                            item.condition === "Baik"
+                          className={`text-[8px] font-bold px-2 py-0.5 rounded border ${
+ item.condition === "Baik"
                               ? "bg-emerald-50 text-emerald-600 border-emerald-100"
                               : item.condition === "Cukup"
                               ? "bg-amber-50 text-amber-600 border-amber-100"
@@ -427,16 +427,16 @@ export function InventoryView() {
                   {/* Rincian penyusutan */}
                   <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 border border-slate-100 p-3">
                     <div>
-                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Harga Beli</p>
+                      <p className="text-[9px] font-bold text-slate-400">Harga Beli</p>
                       <p className="text-xs font-black text-slate-700 tabular-nums mt-0.5">{formatRp(Number(item.purchase_price))}</p>
                     </div>
                     <div>
-                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Penyusutan</p>
+                      <p className="text-[9px] font-bold text-slate-400">Penyusutan</p>
                       <p className="text-xs font-black text-rose-600 tabular-nums mt-0.5">−{formatRp(Math.round(dep.accumulated))}</p>
                       <p className="text-[9px] text-slate-400 font-semibold">{dep.elapsed} bln × {formatRp(Math.round(dep.monthly))}</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-[9px] font-bold uppercase tracking-wider text-slate-400">Nilai Sekarang</p>
+                      <p className="text-[9px] font-bold text-slate-400">Nilai Sekarang</p>
                       <p className={`text-sm font-black tabular-nums mt-0.5 ${isDepreciated ? "text-rose-600" : "text-slate-900"}`}>
                         {formatRp(Math.round(dep.bookValue))}
                       </p>
@@ -447,7 +447,7 @@ export function InventoryView() {
                     <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
                       <div
                         className={`h-full rounded-full animate-bar-grow ${
-                          isDepreciated ? "bg-rose-500" : dep.bookPct <= 25 ? "bg-amber-500" : "bg-emerald-500"
+ isDepreciated ? "bg-rose-500" : dep.bookPct <= 25 ? "bg-amber-500" : "bg-emerald-500"
                         }`}
                         style={{ width: `${dep.bookPct}%`, animationDelay: `${200 + idx * 60}ms` }}
                       />
@@ -478,7 +478,7 @@ export function InventoryView() {
         {editItem && (
           <form onSubmit={handleEditSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-500 mb-1.5">
                 Nama Barang
               </label>
               <input
@@ -491,7 +491,7 @@ export function InventoryView() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-500 mb-1.5">
                 Kategori Aset
               </label>
               <CategorySelect
@@ -503,7 +503,7 @@ export function InventoryView() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-500 mb-1.5">
                 Harga Pembelian
               </label>
               <input
@@ -517,7 +517,7 @@ export function InventoryView() {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-500 mb-1.5">
                   Tanggal Beli
                 </label>
                 <input
@@ -530,7 +530,7 @@ export function InventoryView() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-bold text-slate-500 mb-1.5">
                   Masa Pakai (Bulan)
                 </label>
                 <input
@@ -544,7 +544,7 @@ export function InventoryView() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+              <label className="block text-xs font-bold text-slate-500 mb-1.5">
                 Kondisi Fisik
               </label>
               <select

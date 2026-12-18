@@ -158,7 +158,7 @@ export function PocketView() {
   };
 
   const inputCls = "w-full rounded-xl border border-slate-200 p-3 text-sm focus:ring-2 focus:ring-emerald-500 outline-none bg-white";
-  const labelCls = "block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5";
+  const labelCls = "block text-[10px] font-bold text-slate-400   mb-1.5";
   // Sisa % yang masih bisa dipakai (saat ubah pos, % pos itu sendiri dikembalikan)
   const editingPercent = form.id ? pockets.find((p) => p.id === form.id)?.percent ?? 0 : 0;
   const remainingPercent = Math.max(0, 100 - totalPercent + editingPercent);
@@ -174,7 +174,7 @@ export function PocketView() {
                 <Split className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-800 uppercase tracking-wider">{form.id ? "Ubah Pos" : "Tambah Pos"}</h3>
+                <h3 className="text-sm font-bold text-slate-800 ">{form.id ? "Ubah Pos" : "Tambah Pos"}</h3>
                 <p className="text-[10px] text-slate-400 mt-0.5">Amplop pembagian sisa gaji</p>
               </div>
             </div>
@@ -224,7 +224,7 @@ export function PocketView() {
           {/* Pembagian % */}
           {pockets.length > 0 && (
             <div className="mt-5 pt-4 border-t border-slate-100">
-              <div className="flex justify-between text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <div className="flex justify-between text-[10px] font-bold text-slate-400">
                 <span>Pembagian</span>
                 <span className={totalPercent === 100 ? "text-emerald-600" : "text-amber-600"}>{totalPercent}% dari 100%</span>
               </div>
@@ -257,7 +257,7 @@ export function PocketView() {
           <div className="absolute -right-16 -top-16 w-56 h-56 rounded-full bg-emerald-500/10 blur-2xl pointer-events-none" />
           <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400">Sisa Gaji Belum Dialokasikan</p>
+              <p className="text-[10px] font-bold text-slate-400">Sisa Gaji Belum Dialokasikan</p>
               <p className="text-3xl font-black mt-1 tabular-nums">{formatRp(unallocated)}</p>
               <p className="text-[11px] text-slate-400 font-semibold mt-0.5 capitalize">{formatMonthLabel(month)}</p>
             </div>
@@ -291,7 +291,7 @@ export function PocketView() {
               ["Sudah Dialokasikan", formatRp(allocated)],
             ].map(([label, value]) => (
               <div key={label} className="rounded-xl bg-white/[0.06] border border-white/10 p-3 min-w-0">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{label}</p>
+                <p className="text-[9px] font-bold text-slate-400">{label}</p>
                 <p className={`text-sm font-black mt-1 truncate tabular-nums ${label === "Sisa Bulan Ini" && surplus < 0 ? "text-rose-400" : ""}`}>{value}</p>
                 {label === "Pemasukan" && reimburse > 0 && (
                   <p className="text-[10px] font-bold text-emerald-300 mt-0.5 truncate">+ reimburse {formatRp(reimburse)}</p>
@@ -305,21 +305,21 @@ export function PocketView() {
         {pockets.length > 0 && (
           <div
             className={`rounded-2xl border p-4 flex items-start gap-3 ${
-              freeMoney < 0 ? "bg-rose-50/60 border-rose-100" : "bg-white border-slate-100 shadow-sm"
+ freeMoney < 0 ? "bg-rose-50/60 border-rose-100" : "bg-white border-slate-100 shadow-sm"
             }`}
           >
             {freeMoney < 0 && <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />}
             <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Total Saldo Pos</p>
+                <p className="text-[9px] font-bold text-slate-400">Total Saldo Pos</p>
                 <p className="font-black text-slate-900 tabular-nums mt-0.5">{formatRp(totalPocketBalance)}</p>
               </div>
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Uang di Rekening</p>
+                <p className="text-[9px] font-bold text-slate-400">Uang di Rekening</p>
                 <p className="font-black text-slate-900 tabular-nums mt-0.5">{formatRp(cashAssets)}</p>
               </div>
               <div>
-                <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{freeMoney < 0 ? "Pos Melebihi Rekening" : "Uang Bebas (tanpa pos)"}</p>
+                <p className="text-[9px] font-bold text-slate-400">{freeMoney < 0 ? "Pos Melebihi Rekening" : "Uang Bebas (tanpa pos)"}</p>
                 <p className={`font-black tabular-nums mt-0.5 ${freeMoney < 0 ? "text-rose-600" : "text-slate-900"}`}>{formatRp(Math.abs(freeMoney))}</p>
               </div>
             </div>
