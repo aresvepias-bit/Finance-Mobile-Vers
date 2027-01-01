@@ -56,6 +56,8 @@ export function summarizeWallets(input: {
   transactions: TxLike[];
   deposits: DepositLike[];
   cryptos: CryptoLike[];
+  /** Nilai pasar saham & kripto (dianggap milik dompet Pribadi). */
+  investmentValue?: number;
   month: string; // YYYY-MM
 }): WalletSummary[] {
   const walletOfBank = new Map(input.banks.map((b) => [b.id, b.wallet_name || DEFAULT_WALLET]));
@@ -86,7 +88,7 @@ export function summarizeWallets(input: {
   }
 
   const personal = get(DEFAULT_WALLET);
-  if (personal) personal.crypto = input.cryptos.reduce((s, c) => s + (Number(c.value_idr) || 0), 0);
+  if (personal) personal.crypto = input.cryptos.reduce((s, c) => s + (Number(c.value_idr) || 0), 0) + (input.investmentValue || 0);
 
   for (const t of input.transactions) {
     if (t.date?.slice(0, 7) !== input.month) continue;

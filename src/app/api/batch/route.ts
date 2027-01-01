@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { listCategoriesWithUsage } from "@/lib/categoryResolver";
 import { listInstallments } from "@/lib/installmentServer";
 import { listPockets } from "@/lib/pocketServer";
+import { listInvestments } from "@/lib/investmentServer";
 import { processAutoDebits, type AutoDebitResult } from "@/lib/autoDebit";
 
 // Label kategori lengkap "Utama › Sub"
@@ -216,6 +217,7 @@ export async function GET() {
         fixedCosts: formattedFixedCosts,
         deposits: formattedDeposits,
         cryptos: formattedCryptos,
+        investments: await listInvestments(),
         ecomPlatforms: formattedPlatforms,
         ecommerce: formattedEcommerce,
         inventory: formattedInventory,

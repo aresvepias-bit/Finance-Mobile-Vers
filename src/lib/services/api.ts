@@ -333,6 +333,52 @@ export const apiService = {
     return handleResponse(res);
   },
 
+  // Investasi saham & kripto
+  async addInvestmentTrade(data: {
+    kind: "stock" | "crypto";
+    symbol: string;
+    name?: string;
+    side: "buy" | "sell";
+    date: string;
+    quantity: number;
+    price: number;
+    fee: number;
+    bankId?: string | null;
+    broker?: string;
+    note?: string;
+  }): Promise<ApiResult> {
+    const res = await fetch("/api/portfolio/investments", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async updateInvestmentAsset(data: { id: string; name?: string; priceSource?: "auto" | "manual"; manualPrice?: number | null }): Promise<ApiResult> {
+    const res = await fetch("/api/portfolio/investments", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+    });
+    return handleResponse(res);
+  },
+
+  async deleteInvestmentTrade(tradeId: string): Promise<ApiResult> {
+    const res = await fetch(`/api/portfolio/investments?tradeId=${encodeURIComponent(tradeId)}`, { method: "DELETE" });
+    return handleResponse(res);
+  },
+
+  async deleteInvestmentAsset(assetId: string): Promise<ApiResult> {
+    const res = await fetch(`/api/portfolio/investments?assetId=${encodeURIComponent(assetId)}`, { method: "DELETE" });
+    return handleResponse(res);
+  },
+
+  async refreshInvestmentPrices(force = false): Promise<ApiResult> {
+    const res = await fetch(`/api/portfolio/investments/prices${force ? "?force=1" : ""}`);
+    return handleResponse(res);
+  },
+
   // Ecommerce Platforms
   async addEcomPlatform(platform: string, storeName?: string): Promise<ApiResult> {
     const res = await fetch("/api/ecommerce/platforms", {

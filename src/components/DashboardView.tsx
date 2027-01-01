@@ -12,6 +12,7 @@ import { CategoryIcon } from "./ui/categoryVisuals";
 import { isReimburseTransaction } from "@/lib/categories";
 import { computeReimburseCoverage } from "@/lib/reimburse";
 import { summarizeWallets } from "@/lib/walletSummary";
+import { investmentMarketValue } from "@/lib/investments";
 import { WalletBreakdown } from "./dashboard/WalletBreakdown";
 import { SpendingBreakdown } from "./dashboard/SpendingBreakdown";
 import { AiInsights } from "./ai/AiInsights";
@@ -58,9 +59,10 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
     transactions: allTransactions,
     deposits: allDeposits,
     cryptos: allCryptos,
+    investments: allInvestments,
   } = useAppState();
   // Data mengikuti dompet yang dipilih (Semua / Pribadi / Kontrakan / ...)
-  const { banks, transactions, deposits, cryptos, ecommerce, subscriptions, installments } = useWalletScope();
+  const { banks, transactions, deposits, cryptos, investments, ecommerce, subscriptions, installments } = useWalletScope();
 
   const [selectedMonth, setSelectedMonth] = useState(() => String(new Date().getMonth() + 1).padStart(2, "0"));
   const [selectedYear, setSelectedYear] = useState(() => String(new Date().getFullYear()));
@@ -132,10 +134,11 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
             transactions: allTransactions,
             deposits: allDeposits,
             cryptos: allCryptos,
+            investmentValue: investmentMarketValue(allInvestments),
             month: periodString,
           })
         : [],
-    [walletFilter, wallets, allBanks, allTransactions, allDeposits, allCryptos, periodString]
+    [walletFilter, wallets, allBanks, allTransactions, allDeposits, allCryptos, allInvestments, periodString]
   );
 
   // Aset & hutang
@@ -156,7 +159,8 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
     const activeDeposits = deposits
       .filter((d) => d.status === "active")
       .reduce((sum, d) => sum + (Number(d.amount) || 0), 0);
-    const activeCryptos = cryptos.reduce((sum, c) => sum + (Number(c.value_idr) || 0), 0);
+    // Saham & kripto: nilai pasar dari menu Portofolio (+ data kripto versi lama bila masih ada)
+    const activeCryptos = cryptos.reduce((sum, c) => sum + (Number(c.value_idr) || 0), 0) + investmentMarketValue(investments);
 
     // Sisa hutang cicilan (KPR, kendaraan, dll) ditampilkan terpisah: tidak masuk Total Hutang
     // maupun Kekayaan bersih, karena aset yang dibeli (rumah, kendaraan) juga tidak dicatat sebagai aset.
@@ -176,7 +180,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
       activeCryptos,
       netWorth: totalAssets - totalDebt,
     };
-  }, [banks, deposits, cryptos, installments]);
+  }, [banks, deposits, cryptos, investments, installments]);
 
   // Skor kesehatan keuangan
   const health = useMemo(() => {
@@ -862,7 +866,7 @@ export function DashboardView({ onSwitchTab }: { onSwitchTab: (tab: string) => v
             <StatList>
               <StatRow label={`Saldo rekening & e-wallet (${banks.length} akun)`} value={formatRp(bankStats.cash)} />
               <StatRow label="Deposito aktif" value={formatRp(bankStats.activeDeposits)} />
-              <StatRow label="Kripto" value={formatRp(bankStats.activeCryptos)} />
+              <StatRow label="Saham & kripto" value={formatRp(bankStats.activeCryptos)} />
               <StatRow
                 label="Paylater & kartu kredit"
                 value={bankStats.cardDebt > 0 ? `−${formatRp(bankStats.cardDebt)}` : formatRp(0)}

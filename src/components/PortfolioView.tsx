@@ -4,6 +4,9 @@ import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useAppState } from "@/hooks/useAppState";
 import { Modal } from "./ui/Modal";
 import { DatePicker } from "./ui/DatePicker";
+import { InvestmentPanel } from "./portfolio/InvestmentPanel";
+import SegmentedControl from "./arc/segmented-control/segmented-control";
+import { buildHolding, summarize, type InvestmentKind } from "@/lib/investments";
 import {
   TrendingUp,
   Percent,
@@ -22,7 +25,6 @@ import {
   PieChart,
   DollarSign,
   PlusCircle,
-  LockKeyhole,
 } from "lucide-react";
 
 // Lightweight, fluid React Count-Up Component
@@ -61,7 +63,8 @@ function AnimatedNumber({ value, formatter }: { value: number; formatter: (val: 
   return <>{formatter(displayValue)}</>;
 }
 
-export function PortfolioView() {
+/** Deposito (tampilan lama). Kripto versi lama sudah digantikan tab Kripto di InvestmentPanel. */
+function DepositPanel() {
   const {
     banks,
     deposits,
@@ -77,7 +80,7 @@ export function PortfolioView() {
     formatRp,
   } = useAppState();
 
-  const [activeTab, setActiveTab] = useState<"deposits" | "cryptos">("deposits");
+  const activeTab = "deposits" as "deposits" | "cryptos";
   const [animateCards, setAnimateCards] = useState(false);
 
   useEffect(() => {
@@ -328,38 +331,6 @@ export function PortfolioView() {
     <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
       {/* Forms column */}
       <div className="lg:col-span-1 space-y-6">
-        {/* Toggle subtab with slide transition */}
-        <div className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
-          <div className="relative flex bg-slate-100 p-1 rounded-xl select-none">
-            {/* Sliding background indicator */}
-            <div
-              className="absolute top-1 bottom-1 rounded-lg bg-white shadow-sm transition-all duration-300 ease-out"
-              style={{
-                left: activeTab === "deposits" ? "4px" : "calc(50% + 2px)",
-                width: "calc(50% - 6px)",
-              }}
-            />
-            <button
-              onClick={() => setActiveTab("deposits")}
-              className={`flex-1 py-2.5 text-xs font-black rounded-lg transition-all z-10 flex items-center justify-center gap-1.5 ${
- activeTab === "deposits" ? "text-cyan-700" : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              <LockKeyhole className="w-3.5 h-3.5" />
-              <span>Deposito</span>
-            </button>
-            <button
-              onClick={() => setActiveTab("cryptos")}
-              className={`flex-1 py-2.5 text-xs font-black rounded-lg transition-all z-10 flex items-center justify-center gap-1.5 ${
- activeTab === "cryptos" ? "text-cyan-700" : "text-slate-500 hover:text-slate-700"
-              }`}
-            >
-              <TrendingUp className="w-3.5 h-3.5" />
-              <span>Kripto</span>
-            </button>
-          </div>
-        </div>
-
         {/* Dynamic add form */}
         <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm">
           {activeTab === "deposits" ? (
@@ -886,6 +857,81 @@ export function PortfolioView() {
           </form>
         )}
       </Modal>
+    </div>
+  );
+}
+
+const PORTFOLIO_TABS = [
+  { value: "stock", label: "Saham" },
+  { value: "crypto", label: "Kripto" },
+  { value: "deposit", label: "Deposito" },
+] as const;
+type PortfolioTab = (typeof PORTFOLIO_TABS)[number]["value"];
+
+/** Portofolio: saham, kripto (harga otomatis) dan deposito. */
+export function PortfolioView() {
+  const { investments, deposits, formatRp, refreshInvestmentPrices } = useAppState();
+  const [tab, setTab] = useState<PortfolioTab>("stock");
+
+  // Saat menu dibuka: segarkan harga yang sudah lewat 15 menit (tanpa memaksa)
+  const refreshedRef = useRef(false);
+  useEffect(() => {
+    if (refreshedRef.current || investments.length === 0) return;
+    refreshedRef.current = true;
+    refreshInvestmentPrices(false);
+  }, [investments.length, refreshInvestmentPrices]);
+
+  const totals = useMemo(() => {
+    const value = (kind: InvestmentKind) => {
+      const list = [];
+      for (const a of investments.filter((x) => x.kind === kind)) {
+        try {
+          list.push(buildHolding(a));
+        } catch {
+          /* data tidak konsisten: diabaikan di ringkasan */
+        }
+      }
+      return summarize(list).value;
+    };
+    const stock = value("stock");
+    const crypto = value("crypto");
+    const deposit = deposits.filter((d) => d.status === "active").reduce((s, d) => s + (Number(d.amount) || 0), 0);
+    return { stock, crypto, deposit, total: stock + crypto + deposit };
+  }, [investments, deposits]);
+
+  const parts = [
+    { key: "stock", label: "Saham", value: totals.stock, color: "var(--series-1)" },
+    { key: "crypto", label: "Kripto", value: totals.crypto, color: "var(--series-2)" },
+    { key: "deposit", label: "Deposito", value: totals.deposit, color: "var(--series-3)" },
+  ];
+
+  return (
+    <div className="space-y-6">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="font-heading text-3xl font-medium leading-[var(--leading-display)] tracking-[var(--tracking-display)] text-fg">Portofolio</h1>
+          <p className="mt-1 text-sm text-fg-secondary">Total investasi {formatRp(totals.total)}</p>
+        </div>
+        <SegmentedControl label="Jenis portofolio" value={tab} onValueChange={(v) => setTab(v as PortfolioTab)} options={PORTFOLIO_TABS.map((t) => ({ ...t }))} />
+      </header>
+
+      {totals.total > 0 && (
+        <div>
+          <div className="flex h-2 overflow-hidden rounded-full bg-surface-muted" aria-hidden="true">
+            {parts.map((p) => (p.value > 0 ? <span key={p.key} style={{ width: `${(p.value / totals.total) * 100}%`, background: p.color }} /> : null))}
+          </div>
+          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs text-fg-secondary">
+            {parts.map((p) => (
+              <li key={p.key} className="flex items-center gap-1.5">
+                <span aria-hidden="true" className="size-2 rounded-full" style={{ background: p.color }} />
+                {p.label} {Math.round((p.value / totals.total) * 100)}%
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {tab === "deposit" ? <DepositPanel /> : <InvestmentPanel key={tab} kind={tab} />}
     </div>
   );
 }

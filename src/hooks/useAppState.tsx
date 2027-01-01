@@ -5,6 +5,7 @@ import { apiService, ApiResult, type BulkTransactionAction, type BatchTransactio
 import { formatRupiah, MASKED_AMOUNT } from "@/lib/format";
 import type { InstallmentRecord } from "@/lib/installments";
 import type { PocketRecord } from "@/lib/pockets";
+import type { InvestmentAssetRecord } from "@/lib/investments";
 import type { IncomePlan } from "@/lib/projection";
 
 const HIDE_NUMBERS_KEY = "pf_hide_numbers";
@@ -33,6 +34,7 @@ export interface AppState {
   fixedCosts: any[];
   deposits: any[];
   cryptos: any[];
+  investments: InvestmentAssetRecord[];
   ecomPlatforms: any[];
   ecommerce: any[];
   inventory: any[];
@@ -92,6 +94,12 @@ interface AppStateContextType extends AppState {
   addCrypto: (name: string, quantity: number, valueIdr: number) => Promise<ApiResult>;
   updateCrypto: (id: string, name: string, quantity: number, valueIdr: number) => Promise<ApiResult>;
   deleteCrypto: (id: string) => Promise<ApiResult>;
+
+  addInvestmentTrade: (data: Parameters<typeof apiService.addInvestmentTrade>[0]) => Promise<ApiResult>;
+  updateInvestmentAsset: (data: Parameters<typeof apiService.updateInvestmentAsset>[0]) => Promise<ApiResult>;
+  deleteInvestmentTrade: (tradeId: string) => Promise<ApiResult>;
+  deleteInvestmentAsset: (assetId: string) => Promise<ApiResult>;
+  refreshInvestmentPrices: (force?: boolean) => Promise<ApiResult>;
   
   addEcomPlatform: (platform: string, storeName?: string) => Promise<ApiResult>;
   deleteEcomPlatform: (id: string) => Promise<ApiResult>;
@@ -149,6 +157,7 @@ const defaultState: AppState = {
   fixedCosts: [],
   deposits: [],
   cryptos: [],
+  investments: [],
   ecomPlatforms: [],
   ecommerce: [],
   inventory: [],
@@ -466,6 +475,22 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
   const deleteCrypto = (id: string) =>
     executeMutation(() => apiService.deleteCrypto(id));
 
+  // Investasi saham & kripto
+  const addInvestmentTrade = (data: Parameters<typeof apiService.addInvestmentTrade>[0]) =>
+    executeMutation(() => apiService.addInvestmentTrade(data));
+  const updateInvestmentAsset = (data: Parameters<typeof apiService.updateInvestmentAsset>[0]) =>
+    executeMutation(() => apiService.updateInvestmentAsset(data));
+  const deleteInvestmentTrade = (tradeId: string) => executeMutation(() => apiService.deleteInvestmentTrade(tradeId));
+  const deleteInvestmentAsset = (assetId: string) => executeMutation(() => apiService.deleteInvestmentAsset(assetId));
+  // Harga: hanya perbarui daftar aset di state, tanpa memuat ulang semua data
+  const refreshInvestmentPrices = async (force = false) => {
+    const result = await apiService.refreshInvestmentPrices(force);
+    if (result.status === "success" && result.data?.assets) {
+      setState((s) => ({ ...s, investments: result.data.assets }));
+    }
+    return result;
+  };
+
   // Ecommerce Platform mutations
   const addEcomPlatform = (platform: string, storeName?: string) =>
     executeMutation(() => apiService.addEcomPlatform(platform, storeName));
@@ -563,6 +588,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         addCrypto,
         updateCrypto,
         deleteCrypto,
+        addInvestmentTrade,
+        updateInvestmentAsset,
+        deleteInvestmentTrade,
+        deleteInvestmentAsset,
+        refreshInvestmentPrices,
         addEcomPlatform,
         deleteEcomPlatform,
         addEcomTransaction,
@@ -606,10 +636,10 @@ export function useAppState() {
  * Dompet = kelompok rekening; transaksi ikut rekeningnya.
  */
 export function useWalletScope() {
-  const { walletFilter, banks, transactions, subscriptions, installments, deposits, cryptos, ecommerce } = useAppState();
+  const { walletFilter, banks, transactions, subscriptions, installments, deposits, cryptos, investments, ecommerce } = useAppState();
   return React.useMemo(() => {
     if (walletFilter === "all") {
-      return { walletFilter, banks, transactions, subscriptions, installments, deposits, cryptos, ecommerce };
+      return { walletFilter, banks, transactions, subscriptions, installments, deposits, cryptos, investments, ecommerce };
     }
     const ids = new Set(banks.filter((b) => (b.wallet_name || "Pribadi") === walletFilter).map((b) => b.id));
     return {
@@ -621,7 +651,9 @@ export function useWalletScope() {
       deposits: deposits.filter((d) => ids.has(d.bank_id)),
       // Kripto tidak terikat rekening: dianggap milik dompet Pribadi
       cryptos: walletFilter === "Pribadi" ? cryptos : [],
+      // Saham & kripto juga dianggap milik dompet Pribadi
+      investments: walletFilter === "Pribadi" ? investments : [],
       ecommerce: ecommerce.filter((e) => ids.has(e.bank_id)),
     };
-  }, [walletFilter, banks, transactions, subscriptions, installments, deposits, cryptos, ecommerce]);
+  }, [walletFilter, banks, transactions, subscriptions, installments, deposits, cryptos, investments, ecommerce]);
 }
