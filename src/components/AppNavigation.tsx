@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight, Eye, EyeOff, LogOut, Menu, RefreshCw, Wallet, X, type LucideIcon } from "lucide-react";
+import { ChevronLeft, ChevronRight, Eye, EyeOff, KeyRound, LogOut, Menu, RefreshCw, Wallet, X, type LucideIcon } from "lucide-react";
 import { useAppState } from "@/hooks/useAppState";
 import { roleLabel } from "@/lib/users";
 import { NotificationBell } from "@/components/NotificationBell";
@@ -80,6 +80,12 @@ export function AppNavigation({ tabs, activeTab, onSelect }: { tabs: Tab[]; acti
   const profile = (compact: boolean, mobile = false) => <div className={`flex gap-3 border-t border-line p-3 ${compact ? "flex-col items-center" : "items-center"}`}>
     <div aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-muted text-xs font-medium text-fg-secondary">{user?.username.slice(0, 2).toUpperCase()}</div>
     {!compact && <div className="min-w-0 flex-1"><p className="truncate text-sm font-medium text-fg">{user?.username}</p><p className="text-xs text-fg-muted">{roleLabel(user?.role || "")}</p></div>}
+    <button title="Ganti password" aria-label="Ganti password" className={iconButton} onClick={() => {
+      if (mobile) closeMenu();
+      onSelect("configuration");
+      // ConfigView membaca hash ini untuk gulir & fokus ke form password
+      setTimeout(() => { window.location.hash = "ganti-password"; }, 0);
+    }}><KeyRound className="size-4" strokeWidth={1.75} aria-hidden="true" /></button>
     <button title="Keluar" aria-label="Keluar dari akun" className={`${iconButton} hover:text-danger`} onClick={() => { if (mobile) closeMenu(); logout(); }}><LogOut className="size-4" strokeWidth={1.75} aria-hidden="true" /></button>
   </div>;
 

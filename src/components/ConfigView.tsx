@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useAppState } from "@/hooks/useAppState";
 import { CategoryManager } from "./config/CategoryManager";
 import { CategorySelect } from "./ui/CategorySelect";
@@ -42,6 +42,23 @@ export function ConfigView() {
   const [profEmail, setProfEmail] = useState("");
   const [profNewPassword, setProfNewPassword] = useState("");
   const [profCurrentPassword, setProfCurrentPassword] = useState("");
+
+  // Pintasan "Ganti password" dari sidebar membuka tab ini dengan hash #ganti-password:
+  // gulir ke kotak Profil & Keamanan lalu fokus ke kolom password baru.
+  const profileRef = useRef<HTMLDivElement>(null);
+  const newPasswordRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const jump = () => {
+      if (window.location.hash !== "#ganti-password") return;
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      profileRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+      newPasswordRef.current?.focus({ preventScroll: true });
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+    };
+    jump();
+    window.addEventListener("hashchange", jump);
+    return () => window.removeEventListener("hashchange", jump);
+  }, []);
 
 
   const cleanNumber = (str: string) => {
@@ -352,7 +369,7 @@ export function ConfigView() {
         </div>
 
         {/* Profile update form */}
-        <div className="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm space-y-4">
+        <div ref={profileRef} id="profil-keamanan" className="scroll-mt-24 bg-white rounded-2xl p-5 border border-slate-100 shadow-sm space-y-4">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-slate-100 text-slate-600 rounded-xl">
               <User className="w-5 h-5" />
@@ -396,6 +413,7 @@ export function ConfigView() {
                   Password Baru
                 </label>
                 <input
+                  ref={newPasswordRef}
                   type="password"
                   autoComplete="new-password"
                   maxLength={128}
