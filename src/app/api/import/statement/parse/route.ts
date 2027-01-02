@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
-import { StatementPasswordError, parseBankStatementPdf, statementRef } from "@/lib/bankStatementImport";
+import { StatementPasswordError, parseBankStatementPdf } from "@/lib/bankStatementImport";
+import { summarizeInterestByMonth } from "@/lib/statementInterest";
+import { importedMonths } from "@/lib/statementServer";
 
 const MAX_BYTES = 4 * 1024 * 1024; // batas body request Vercel ±4,5 MB
 
@@ -34,12 +35,8 @@ export async function POST(request: Request) {
       return errorJson("Tabel mutasi tidak terbaca. Saat ini yang didukung: e-statement Bank Neo Commerce.");
     }
 
-    const refs = parsed.rows.filter((r) => r.kind === "interest").map((r) => statementRef(parsed.accountNo!, r));
-    const existing = refs.length
-      ? await prisma.transaction.findMany({ where: { externalRef: { in: refs } }, select: { externalRef: true } })
-      : [];
-
-    return NextResponse.json({ status: "success", data: { ...parsed, existingRefs: existing.map((e) => e.externalRef) } });
+    const months = summarizeInterestByMonth(parsed.rows.filter((r) => r.kind === "interest")).map((m) => m.month);
+    return NextResponse.json({ status: "success", data: { ...parsed, importedMonths: await importedMonths(parsed.accountNo, months) } });
   } catch (error: unknown) {
     return errorJson(error instanceof Error ? error.message : "Internal server error", 500);
   }

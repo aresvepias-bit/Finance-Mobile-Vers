@@ -10,6 +10,7 @@ import { SYSTEM_CATEGORY_NAMES, type CategoryRecord } from "@/lib/categories";
 import { InlineHelp } from "@/components/ui/InlineHelp";
 import { panel, rise } from "@/components/dashboard/motionKit";
 import { btnPrimary, btnSecondary, input, labelCls, shortDate } from "@/components/portfolio/shared";
+import { monthLabel, summarizeInterestByMonth } from "@/lib/statementInterest";
 
 type Kind = "interest" | "fee" | "tax" | "credit" | "debit";
 
@@ -31,12 +32,11 @@ interface Parsed {
   opening: number | null;
   rows: Row[];
   balanceMismatches: number;
-  existingRefs: string[];
+  importedMonths: string[];
 }
 
 const NEW_CATEGORY = "__new";
 const BANK_MEMORY = "pf_estmt_bank:";
-const refOf = (acct: string, r: Row) => `estmt:${acct}:${r.date}:${r.kind}:${r.seq}`;
 const idr = (v: number) => `Rp ${new Intl.NumberFormat("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v)}`;
 
 function rememberedBank(acct: string) {
@@ -47,7 +47,7 @@ function rememberedBank(acct: string) {
   }
 }
 
-/** Impor bunga tabungan harian dari PDF e-statement. */
+/** Impor bunga tabungan dari PDF e-statement: satu pemasukan total per bulan, rincian harian di keterangan. */
 export function StatementImport() {
   const { banks, categories, hideNumbers, showAlert, refreshData } = useAppState();
   const money = (v: number) => (hideNumbers ? MASKED_AMOUNT : idr(v));
@@ -59,7 +59,6 @@ export function StatementImport() {
   const [needsPassword, setNeedsPassword] = useState(false);
   const [parsing, setParsing] = useState(false);
   const [parsed, setParsed] = useState<Parsed | null>(null);
-  const [excluded, setExcluded] = useState<Set<string>>(new Set());
   const [bankId, setBankId] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [saving, setSaving] = useState(false);
@@ -86,7 +85,6 @@ export function StatementImport() {
     setParsed(data);
     setPassword("");
     setNeedsPassword(false);
-    setExcluded(new Set());
     // Rekening tujuan: yang terakhir dipakai untuk no. rekening ini, lalu yang no. rekeningnya cocok, lalu nama berisi "neo"
     const last4 = data.accountNo.slice(-4);
     const guess =
@@ -107,43 +105,33 @@ export function StatementImport() {
 
   const view = useMemo(() => {
     if (!parsed) return null;
-    const existing = new Set(parsed.existingRefs);
-    const interest = parsed.rows.filter((r) => r.kind === "interest").map((r) => ({ ...r, ref: refOf(parsed.accountNo, r), duplicate: existing.has(refOf(parsed.accountNo, r)) }));
-    const selected = interest.filter((r) => !r.duplicate && !excluded.has(r.ref));
+    const interest = parsed.rows.filter((r) => r.kind === "interest");
+    const done = new Set(parsed.importedMonths);
+    const months = summarizeInterestByMonth(interest).map((m) => ({ ...m, imported: done.has(m.month) }));
+    const fresh = months.filter((m) => !m.imported);
     const total = interest.reduce((s, r) => s + r.amount, 0);
-    // Bunga setahun setara: bunga harian / saldo sebelum bunga x 365, dirata-rata
-    const rates = interest.filter((r) => r.balance != null && r.balance - r.amount > 0).map((r) => (r.amount / (r.balance! - r.amount)) * 365 * 100);
-    const others = parsed.rows.filter((r) => r.kind !== "interest");
     return {
       interest,
-      selected,
+      months,
+      fresh,
       total,
-      selectedTotal: selected.reduce((s, r) => s + r.amount, 0),
-      avgRate: rates.length ? rates.reduce((s, v) => s + v, 0) / rates.length : null,
+      freshTotal: fresh.reduce((s, m) => s + m.amount, 0),
+      avgRate: months.length === 1 ? months[0].annualRate : null,
       closing: parsed.rows.at(-1)?.balance ?? null,
-      others,
-      duplicates: interest.filter((r) => r.duplicate).length,
+      others: parsed.rows.filter((r) => r.kind !== "interest"),
     };
-  }, [parsed, excluded]);
-
-  const toggle = (ref: string) =>
-    setExcluded((prev) => {
-      const next = new Set(prev);
-      if (next.has(ref)) next.delete(ref);
-      else next.add(ref);
-      return next;
-    });
+  }, [parsed]);
 
   const save = async () => {
     if (!parsed || !view) return;
     if (!bankId) return showAlert("Pilih rekening tujuan bunga.", "error");
-    if (view.selected.length === 0) return showAlert("Tidak ada bunga yang dipilih.", "error");
+    if (view.fresh.length === 0) return showAlert("Bunga bulan ini sudah pernah diimpor.", "error");
     setSaving(true);
     const res = await apiService.importStatementInterest({
       bankId,
       categoryId: categoryId === NEW_CATEGORY ? null : categoryId,
       accountNo: parsed.accountNo,
-      rows: view.selected.map((r) => ({ date: r.date, amount: r.amount, seq: r.seq })),
+      rows: view.interest.filter((r) => view.fresh.some((m) => m.month === r.date.slice(0, 7))).map((r) => ({ date: r.date, amount: r.amount, balance: r.balance })),
     });
     setSaving(false);
     if (res.status !== "success") return showAlert(res.message || "Gagal menyimpan.", "error");
@@ -167,7 +155,7 @@ export function StatementImport() {
           Upload e-statement
         </h2>
         <p className="mt-1 text-sm text-fg-secondary">
-          Bunga tabungan harian diambil dari tabel mutasi, lalu dicatat sebagai pemasukan per hari. Saat ini yang didukung: e-statement Bank Neo Commerce.
+          Bunga harian di tabel mutasi dijumlah jadi satu pemasukan per bulan, rinciannya masuk ke catatan. Upload tiap bulan setelah e-statement terbit. Saat ini yang didukung: e-statement Bank Neo Commerce.
         </p>
         <div
           onDragOver={(e) => e.preventDefault()}
@@ -303,45 +291,53 @@ export function StatementImport() {
                 )}
                 <div className="flex items-center justify-between gap-3 border-t border-line-subtle pt-4">
                   <div className="min-w-0 text-sm">
-                    <p className="text-xs text-fg-muted">{view.selected.length} hari dipilih</p>
-                    <p className="truncate font-medium tabular-nums text-fg">{money(view.selectedTotal)}</p>
+                    <p className="text-xs text-fg-muted">
+                      {view.fresh.length === 0 ? "Sudah diimpor" : `${view.fresh.length} transaksi total`}
+                    </p>
+                    <p className="truncate font-medium tabular-nums text-fg">{money(view.freshTotal)}</p>
                   </div>
-                  <button type="button" className={btnPrimary} onClick={save} disabled={saving || view.selected.length === 0 || !bankId}>
-                    {saving ? "Menyimpan..." : "Simpan bunga"}
+                  <button type="button" className={btnPrimary} onClick={save} disabled={saving || view.fresh.length === 0 || !bankId}>
+                    {saving ? "Menyimpan..." : "Simpan total bunga"}
                   </button>
                 </div>
-                {bankName && view.selected.length > 0 && (
+                {bankName && view.fresh.length > 0 && (
                   <p className="text-xs text-fg-muted">
-                    Saldo {bankName} di aplikasi bertambah {money(view.selectedTotal)}.
+                    Saldo {bankName} di aplikasi bertambah {money(view.freshTotal)}.
                   </p>
                 )}
               </div>
             </section>
 
             <section className={`${panel} p-5 sm:p-6 lg:col-span-2`} aria-labelledby="estmt-rows">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 id="estmt-rows" className="text-base font-medium text-fg">
-                  Bunga harian
-                </h2>
-                {view.duplicates > 0 && <p className="text-xs text-fg-muted">{view.duplicates} hari sudah pernah diimpor, dilewati</p>}
-              </div>
-              <ul className="mt-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-                {view.interest.map((r) => {
-                  const checked = !r.duplicate && !excluded.has(r.ref);
-                  return (
-                    <li key={r.ref} className="border-b border-line-subtle">
-                      <label className={`flex items-center gap-3 py-2.5 text-sm ${r.duplicate ? "opacity-60" : "cursor-pointer"}`}>
-                        <input type="checkbox" checked={checked} disabled={r.duplicate} onChange={() => toggle(r.ref)} className="size-4 accent-[var(--accent)]" />
-                        <span className="min-w-0 flex-1 text-fg-secondary">
-                          {shortDate(r.date)}
-                          {r.duplicate && <span className="ml-1 text-xs text-fg-muted">sudah ada</span>}
-                        </span>
-                        <span className="tabular-nums text-success">+{money(r.amount)}</span>
-                      </label>
-                    </li>
-                  );
-                })}
+              <h2 id="estmt-rows" className="text-base font-medium text-fg">
+                Dicatat sebagai
+              </h2>
+              <p className="mt-1 text-sm text-fg-muted">Satu pemasukan per bulan. Rincian hitungannya masuk ke catatan transaksi.</p>
+              <ul className="mt-4 space-y-3">
+                {view.months.map((m) => (
+                  <li key={m.month} className={`rounded-xl border border-line-subtle p-4 ${m.imported ? "opacity-60" : ""}`}>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <p className="text-sm font-medium text-fg">
+                        Bunga {monthLabel(m.month)}
+                        <span className="ml-2 text-xs font-normal text-fg-muted">{m.imported ? "sudah diimpor, dilewati" : `tanggal ${shortDate(m.date)}`}</span>
+                      </p>
+                      <p className="font-medium tabular-nums text-success">+{money(m.amount)}</p>
+                    </div>
+                    <p className="mt-2 break-words text-xs text-fg-secondary">{hideNumbers ? "Catatan disembunyikan" : m.description}</p>
+                  </li>
+                ))}
               </ul>
+              <details className="mt-4 group">
+                <summary className="cursor-pointer text-sm text-fg-secondary hover:text-fg">Rincian per hari ({view.interest.length} hari)</summary>
+                <ul className="mt-2 grid grid-cols-1 gap-x-6 sm:grid-cols-2">
+                  {view.interest.map((r) => (
+                    <li key={`${r.date}-${r.seq}`} className="flex items-center justify-between gap-3 border-b border-line-subtle py-2 text-sm">
+                      <span className="text-fg-secondary">{shortDate(r.date)}</span>
+                      <span className="tabular-nums text-fg">{money(r.amount)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </details>
             </section>
           </div>
         </>

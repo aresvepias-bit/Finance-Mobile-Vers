@@ -162,5 +162,3 @@ export async function parseBankStatementPdf(data: Uint8Array, password?: string)
   return result;
 }
 
-/** No. referensi unik per baris bunga, supaya impor ulang file yang sama tidak membuat transaksi ganda. */
-export const statementRef = (accountNo: string, r: Pick<StatementRow, "date" | "kind" | "seq">) => `estmt:${accountNo}:${r.date}:${r.kind}:${r.seq}`;

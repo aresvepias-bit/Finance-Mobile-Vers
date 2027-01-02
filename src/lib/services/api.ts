@@ -526,7 +526,7 @@ export const apiService = {
     return data;
   },
 
-  async importStatementInterest(data: { bankId: string; categoryId?: string | null; accountNo: string; rows: { date: string; amount: number; seq: number }[] }): Promise<ApiResult> {
+  async importStatementInterest(data: { bankId: string; categoryId?: string | null; accountNo: string; rows: { date: string; amount: number; balance: number | null }[] }): Promise<ApiResult> {
     return sendJson("/api/import/statement", "POST", data);
   },
 
