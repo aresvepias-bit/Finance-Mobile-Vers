@@ -515,6 +515,21 @@ export const apiService = {
   },
 
   // Import riwayat Gojek
+  /** Password PDF dikirim sekali untuk membuka file di server, tidak disimpan. */
+  async parseBankStatement(file: File, password: string): Promise<ApiResult & { needsPassword?: boolean }> {
+    const form = new FormData();
+    form.append("file", file);
+    if (password) form.append("password", password);
+    const res = await fetch("/api/import/statement/parse", { method: "POST", body: form });
+    const data = await res.json().catch(() => ({ status: "error", message: "Gagal memproses data server." }));
+    if (res.status === 401 && typeof window !== "undefined") window.dispatchEvent(new Event("session-expired"));
+    return data;
+  },
+
+  async importStatementInterest(data: { bankId: string; categoryId?: string | null; accountNo: string; rows: { date: string; amount: number; seq: number }[] }): Promise<ApiResult> {
+    return sendJson("/api/import/statement", "POST", data);
+  },
+
   async parseGojekPdf(file: File): Promise<ApiResult> {
     const form = new FormData();
     form.append("file", file);

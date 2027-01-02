@@ -38,7 +38,7 @@ import { ConfigView } from "@/components/ConfigView";
 import { InstallmentView } from "@/components/InstallmentView";
 import { PocketView } from "@/components/PocketView";
 import { UserManagementView } from "@/components/UserManagementView";
-import { ImportGojekView } from "@/components/ImportGojekView";
+import { ImportView } from "@/components/ImportView";
 import { HistoryView } from "@/components/HistoryView";
 import { AiChat } from "@/components/ai/AiChat";
 import { CustomConfirmAlert } from "@/components/ui/CustomConfirmAlert";
@@ -67,7 +67,7 @@ export default function Page() {
       ? []
       : [
           { id: "input", label: "Catat transaksi", icon: PlusCircle },
-          { id: "import", label: "Import Gojek", icon: FileUp },
+          { id: "import", label: "Import data", icon: FileUp },
         ]),
     { id: "bank", label: "Rekening bank", icon: Wallet },
     { id: "portfolio", label: "Portofolio aset", icon: PieChart },
@@ -109,7 +109,7 @@ export default function Page() {
       case "history":
         return <HistoryView />;
       case "import":
-        return readOnly ? <DashboardView onSwitchTab={(tab) => setActiveTab(tab)} /> : <ImportGojekView />;
+        return readOnly ? <DashboardView onSwitchTab={(tab) => setActiveTab(tab)} /> : <ImportView />;
       case "bank":
         return <BanksView />;
       case "portfolio":
