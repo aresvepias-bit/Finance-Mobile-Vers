@@ -4,6 +4,7 @@ import { listCategoriesWithUsage } from "@/lib/categoryResolver";
 import { listInstallments } from "@/lib/installmentServer";
 import { listPockets } from "@/lib/pocketServer";
 import { listInvestmentPlans, listInvestments } from "@/lib/investmentServer";
+import { listDeposits } from "@/lib/depositServer";
 import { processAutoDebits, type AutoDebitResult } from "@/lib/autoDebit";
 
 // Label kategori lengkap "Utama › Sub"
@@ -99,23 +100,8 @@ export async function GET() {
       category_label: fc.subCategory ? `${fc.category.name} › ${fc.subCategory.name}` : fc.category.name,
     }));
 
-    // 5. Fetch deposits
-    const deposits = await prisma.deposit.findMany({
-      include: { bank: true },
-      orderBy: { startDate: "desc" },
-    });
-    const formattedDeposits = deposits.map((d) => ({
-      id: d.id,
-      name: d.name,
-      bank_id: d.bankId,
-      bank_name: d.bank.name,
-      amount: Number(d.amount),
-      rate: Number(d.rate),
-      tenor: d.tenor,
-      start_date: d.startDate.toISOString().split("T")[0],
-      maturity_date: d.maturityDate.toISOString().split("T")[0],
-      status: d.status,
-    }));
+    // 5. Deposito
+    const formattedDeposits = await listDeposits();
 
     // 6. Fetch cryptos
     const cryptos = await prisma.crypto.findMany({

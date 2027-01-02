@@ -293,23 +293,28 @@ export const apiService = {
     rate: number;
     tenor: number;
     startDate: string;
-    maturityDate: string;
+    taxPct?: number;
+    aro?: "none" | "principal" | "principal_interest";
+    recordTransfer?: boolean;
   }): Promise<ApiResult> {
-    const res = await fetch("/api/portfolio/deposits", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(data),
-    });
-    return handleResponse(res);
+    return sendJson("/api/portfolio/deposits", "POST", data);
   },
 
-  async updateDepositStatus(id: string, status: string): Promise<ApiResult> {
-    const res = await fetch("/api/portfolio/deposits", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
-    });
-    return handleResponse(res);
+  /** withdraw: cairkan; rollover: perpanjang; update: ubah nama/ARO/pajak */
+  async depositAction(data: {
+    id: string;
+    action: "withdraw" | "rollover" | "update";
+    date?: string;
+    interest?: number;
+    bankId?: string;
+    rate?: number;
+    tenor?: number;
+    capitalize?: boolean;
+    name?: string;
+    aro?: "none" | "principal" | "principal_interest";
+    taxPct?: number;
+  }): Promise<ApiResult> {
+    return sendJson("/api/portfolio/deposits", "PUT", data);
   },
 
   async deleteDeposit(id: string): Promise<ApiResult> {

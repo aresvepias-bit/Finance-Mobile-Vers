@@ -120,7 +120,16 @@ model Deposit {
   tenor        Int      
   startDate    DateTime @map("start_date") @db.Date
   maturityDate DateTime @map("maturity_date") @db.Date
-  status       String   @default("active") 
+  status       String   @default("active") // "active" | "withdrawn" | "rolled" (diperpanjang jadi deposito baru)
+  taxPct       Decimal  @default(20) @map("tax_pct") @db.Decimal(5, 2) // PPh final bunga; 0 bila saldo <= Rp7,5 juta
+  aro          String   @default("none") // "none" | "principal" (bunga ke rekening) | "principal_interest" (bunga ditambah ke pokok)
+  parentId     String?  @map("parent_id") // deposito sebelumnya bila ini hasil perpanjangan
+  closedAt     DateTime? @map("closed_at") @db.Date
+  interestPaid Decimal? @map("interest_paid") @db.Decimal(15, 2) // bunga bersih yang diterima saat cair / diperpanjang
+  placementTxId String? @map("placement_tx_id") // Transfer Keluar saat penempatan
+  payoutTxId   String?  @map("payout_tx_id") // Transfer Masuk pokok saat cair
+  interestTxId String?  @map("interest_tx_id") // pemasukan Bunga Deposito
+  capitalTxId  String?  @map("capital_tx_id") // Transfer Keluar bunga yang ditambahkan ke pokok (ARO)
   createdAt    DateTime @default(now()) @map("created_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
 

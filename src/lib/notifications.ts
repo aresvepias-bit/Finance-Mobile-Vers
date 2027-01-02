@@ -5,6 +5,7 @@
 // - Saldo rekening (bukan kartu kredit / paylater) yang minus
 // - Biaya kerja yang lewat limit reimburse bulan ini
 // - Beli rutin (DCA) yang jatuh tempo, dan alert harga saham/kripto yang terpenuhi
+// - Deposito yang jatuh tempo dalam 7 hari atau sudah lewat tapi belum dicairkan/diperpanjang
 // Setiap notifikasi punya id stabil, jadi status "sudah dibaca" bisa diingat per perangkat.
 
 import { daysUntil, formatDueLabel, getNextDueDate } from "./bills";
@@ -20,9 +21,10 @@ import {
   type InvestmentAssetRecord,
   type InvestmentPlanRecord,
 } from "./investments";
+import { ARO_LABEL, DEPOSIT_REMIND_DAYS, viewDeposit, type DepositRecord } from "./deposits";
 
 export type NotifTone = "info" | "success" | "warning" | "danger";
-export type NotifKind = "daily" | "due" | "overdue" | "budget" | "balance" | "reimburse" | "dca" | "price";
+export type NotifKind = "daily" | "due" | "overdue" | "budget" | "balance" | "reimburse" | "dca" | "price" | "deposit";
 
 export interface AppNotification {
   id: string;
@@ -75,6 +77,7 @@ export interface NotificationInput {
   reimburseLimit?: number;
   investments?: InvestmentAssetRecord[];
   investmentPlans?: InvestmentPlanRecord[];
+  deposits?: DepositRecord[];
   fmt: (amount: number) => string;
   today?: Date;
 }
@@ -323,6 +326,28 @@ function priceAlerts(input: NotificationInput, today: Date): AppNotification[] {
   return out;
 }
 
+function depositReminders(input: NotificationInput, today: Date): AppNotification[] {
+  const out: AppNotification[] = [];
+  for (const d of input.deposits ?? []) {
+    if (d.status !== "active") continue;
+    const v = viewDeposit(d, toYmd(today));
+    if (v.daysLeft > DEPOSIT_REMIND_DAYS) continue;
+    const when = v.daysLeft < 0 ? `lewat ${-v.daysLeft} hari` : v.daysLeft === 0 ? "hari ini" : v.daysLeft === 1 ? "besok" : `${v.daysLeft} hari lagi`;
+    const next = d.aro === "none" ? "Catat pencairannya saat uang masuk." : `${ARO_LABEL[d.aro]}: catat perpanjangannya.`;
+    out.push({
+      // Id berganti saat jatuh tempo tiba, supaya muncul lagi sebagai belum dibaca
+      id: `deposit:${d.id}:${v.daysLeft <= 0 ? "due" : "soon"}`,
+      kind: "deposit",
+      tone: v.daysLeft <= 0 ? "warning" : "info",
+      title: `${d.name} jatuh tempo ${when}`,
+      body: `Pokok ${input.fmt(d.amount)} + bunga bersih ${input.fmt(v.atMaturity.net)} di ${d.bank_name}. ${next}`,
+      tab: "portfolio",
+      priority: v.daysLeft <= 0 ? 1.5 : 2.6,
+    });
+  }
+  return out;
+}
+
 export function buildNotifications(input: NotificationInput): AppNotification[] {
   const today = input.today ?? new Date();
   return [
@@ -333,5 +358,6 @@ export function buildNotifications(input: NotificationInput): AppNotification[] 
     ...reimburseAlert(input, today),
     ...dcaReminders(input, today),
     ...priceAlerts(input, today),
+    ...depositReminders(input, today),
   ].sort((a, b) => a.priority - b.priority);
 }

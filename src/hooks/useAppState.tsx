@@ -6,6 +6,7 @@ import { formatRupiah, MASKED_AMOUNT } from "@/lib/format";
 import type { InstallmentRecord } from "@/lib/installments";
 import type { PocketRecord } from "@/lib/pockets";
 import type { InvestmentAssetRecord, InvestmentPlanRecord } from "@/lib/investments";
+import type { DepositRecord } from "@/lib/deposits";
 import type { IncomePlan } from "@/lib/projection";
 
 const HIDE_NUMBERS_KEY = "pf_hide_numbers";
@@ -32,7 +33,7 @@ export interface AppState {
   banks: any[];
   transactions: any[];
   fixedCosts: any[];
-  deposits: any[];
+  deposits: DepositRecord[];
   cryptos: any[];
   investments: InvestmentAssetRecord[];
   investmentPlans: InvestmentPlanRecord[];
@@ -88,8 +89,8 @@ interface AppStateContextType extends AppState {
   addFixedCost: (name: string, amount: number, categoryId: string) => Promise<ApiResult>;
   deleteFixedCost: (id: string) => Promise<ApiResult>;
   
-  addDeposit: (data: any) => Promise<ApiResult>;
-  updateDepositStatus: (id: string, status: string) => Promise<ApiResult>;
+  addDeposit: (data: Parameters<typeof apiService.addDeposit>[0]) => Promise<ApiResult>;
+  depositAction: (data: Parameters<typeof apiService.depositAction>[0]) => Promise<ApiResult>;
   deleteDeposit: (id: string) => Promise<ApiResult>;
   
   addCrypto: (name: string, quantity: number, valueIdr: number) => Promise<ApiResult>;
@@ -487,11 +488,8 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     executeMutation(() => apiService.deleteFixedCost(id));
 
   // Deposit mutations
-  const addDeposit = (data: any) =>
-    executeMutation(() => apiService.addDeposit(data));
-
-  const updateDepositStatus = (id: string, status: string) =>
-    executeMutation(() => apiService.updateDepositStatus(id, status));
+  const addDeposit = (data: Parameters<typeof apiService.addDeposit>[0]) => executeMutation(() => apiService.addDeposit(data));
+  const depositAction = (data: Parameters<typeof apiService.depositAction>[0]) => executeMutation(() => apiService.depositAction(data));
 
   const deleteDeposit = (id: string) =>
     executeMutation(() => apiService.deleteDeposit(id));
@@ -619,7 +617,7 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         addFixedCost,
         deleteFixedCost,
         addDeposit,
-        updateDepositStatus,
+        depositAction,
         deleteDeposit,
         addCrypto,
         updateCrypto,

@@ -8,6 +8,7 @@ import {
   BriefcaseBusiness,
   CalendarClock,
   CheckCheck,
+  Landmark,
   PiggyBank,
   ReceiptText,
   Repeat,
@@ -32,6 +33,7 @@ const KIND_ICON: Record<NotifKind, LucideIcon> = {
   reimburse: BriefcaseBusiness,
   dca: Repeat,
   price: Target,
+  deposit: Landmark,
 };
 
 const TONE_ICON: Record<NotifTone, string> = {
@@ -67,7 +69,7 @@ export function NotificationBell({
   variant: "dark" | "light";
   onSelect: (tab: string) => void;
 }) {
-  const { transactions, subscriptions, installments, banks, budgets, categories, settings, investments, investmentPlans, formatRp, showAlert, loading } =
+  const { transactions, subscriptions, installments, banks, budgets, categories, settings, investments, investmentPlans, deposits, formatRp, showAlert, loading } =
     useAppState();
   const [open, setOpen] = useState(false);
   // Navigasi baru dirender setelah login (di klien), jadi aman membaca localStorage langsung
@@ -100,10 +102,11 @@ export function NotificationBell({
         reimburseLimit: settings.reimburseLimit,
         investments,
         investmentPlans,
+        deposits,
         fmt: formatRp,
         today: new Date(`${dayKey}T12:00:00`),
       }),
-    [transactions, subscriptions, installments, banks, budgets, categories, settings.reimburseLimit, investments, investmentPlans, formatRp, dayKey]
+    [transactions, subscriptions, installments, banks, budgets, categories, settings.reimburseLimit, investments, investmentPlans, deposits, formatRp, dayKey]
   );
 
   const readSet = useMemo(() => new Set(readIds), [readIds]);
