@@ -5,7 +5,7 @@ import { apiService, ApiResult, type BulkTransactionAction, type BatchTransactio
 import { formatRupiah, MASKED_AMOUNT } from "@/lib/format";
 import type { InstallmentRecord } from "@/lib/installments";
 import type { PocketRecord } from "@/lib/pockets";
-import type { InvestmentAssetRecord } from "@/lib/investments";
+import type { InvestmentAssetRecord, InvestmentPlanRecord } from "@/lib/investments";
 import type { IncomePlan } from "@/lib/projection";
 
 const HIDE_NUMBERS_KEY = "pf_hide_numbers";
@@ -35,6 +35,7 @@ export interface AppState {
   deposits: any[];
   cryptos: any[];
   investments: InvestmentAssetRecord[];
+  investmentPlans: InvestmentPlanRecord[];
   ecomPlatforms: any[];
   ecommerce: any[];
   inventory: any[];
@@ -100,6 +101,11 @@ interface AppStateContextType extends AppState {
   deleteInvestmentTrade: (tradeId: string) => Promise<ApiResult>;
   deleteInvestmentAsset: (assetId: string) => Promise<ApiResult>;
   refreshInvestmentPrices: (force?: boolean) => Promise<ApiResult>;
+  addDividend: (data: Parameters<typeof apiService.addDividend>[0]) => Promise<ApiResult>;
+  saveInvestmentPlan: (data: Parameters<typeof apiService.saveInvestmentPlan>[0]) => Promise<ApiResult>;
+  deleteInvestmentPlan: (id: string) => Promise<ApiResult>;
+  savePriceAlert: (data: Parameters<typeof apiService.savePriceAlert>[0]) => Promise<ApiResult>;
+  deletePriceAlert: (id: string) => Promise<ApiResult>;
   
   addEcomPlatform: (platform: string, storeName?: string) => Promise<ApiResult>;
   deleteEcomPlatform: (id: string) => Promise<ApiResult>;
@@ -158,6 +164,7 @@ const defaultState: AppState = {
   deposits: [],
   cryptos: [],
   investments: [],
+  investmentPlans: [],
   ecomPlatforms: [],
   ecommerce: [],
   inventory: [],
@@ -307,6 +314,30 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
       setState((s) => ({ ...s, syncing: false, error: e.message || "Network error" }));
     }
   }, []);
+
+  // Harga saham & kripto: segarkan di latar belakang sekali setelah data termuat, dan lagi saat tab
+  // dibuka kembali setelah lewat 15 menit, supaya alert harga di lonceng memakai harga terbaru.
+  const hasInvestments = state.investments.length > 0;
+  const lastPriceFetchRef = useRef(0);
+  useEffect(() => {
+    if (state.loading || !state.user || !hasInvestments) return;
+    const run = () => {
+      if (Date.now() - lastPriceFetchRef.current < 15 * 60 * 1000) return;
+      lastPriceFetchRef.current = Date.now();
+      apiService
+        .refreshInvestmentPrices(false)
+        .then((result) => {
+          if (result.status === "success" && result.data?.assets) setState((s) => ({ ...s, investments: result.data.assets }));
+        })
+        .catch(() => {
+          // jaringan gagal: pakai harga terakhir
+        });
+    };
+    run();
+    const onVisible = () => document.visibilityState === "visible" && run();
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [state.loading, state.user, hasInvestments]);
 
   // Sesi kedaluwarsa saat aplikasi terbuka: kembali ke layar login
   useEffect(() => {
@@ -490,6 +521,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
     }
     return result;
   };
+  const addDividend = (data: Parameters<typeof apiService.addDividend>[0]) => executeMutation(() => apiService.addDividend(data));
+  const saveInvestmentPlan = (data: Parameters<typeof apiService.saveInvestmentPlan>[0]) => executeMutation(() => apiService.saveInvestmentPlan(data));
+  const deleteInvestmentPlan = (id: string) => executeMutation(() => apiService.deleteInvestmentPlan(id));
+  const savePriceAlert = (data: Parameters<typeof apiService.savePriceAlert>[0]) => executeMutation(() => apiService.savePriceAlert(data));
+  const deletePriceAlert = (id: string) => executeMutation(() => apiService.deletePriceAlert(id));
 
   // Ecommerce Platform mutations
   const addEcomPlatform = (platform: string, storeName?: string) =>
@@ -593,6 +629,11 @@ export function AppStateProvider({ children }: { children: React.ReactNode }) {
         deleteInvestmentTrade,
         deleteInvestmentAsset,
         refreshInvestmentPrices,
+        addDividend,
+        saveInvestmentPlan,
+        deleteInvestmentPlan,
+        savePriceAlert,
+        deletePriceAlert,
         addEcomPlatform,
         deleteEcomPlatform,
         addEcomTransaction,

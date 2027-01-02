@@ -10,6 +10,8 @@ import {
   CheckCheck,
   PiggyBank,
   ReceiptText,
+  Repeat,
+  Target,
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
@@ -28,6 +30,8 @@ const KIND_ICON: Record<NotifKind, LucideIcon> = {
   budget: PiggyBank,
   balance: WalletCards,
   reimburse: BriefcaseBusiness,
+  dca: Repeat,
+  price: Target,
 };
 
 const TONE_ICON: Record<NotifTone, string> = {
@@ -63,7 +67,7 @@ export function NotificationBell({
   variant: "dark" | "light";
   onSelect: (tab: string) => void;
 }) {
-  const { transactions, subscriptions, installments, banks, budgets, categories, settings, formatRp, showAlert, loading } =
+  const { transactions, subscriptions, installments, banks, budgets, categories, settings, investments, investmentPlans, formatRp, showAlert, loading } =
     useAppState();
   const [open, setOpen] = useState(false);
   // Navigasi baru dirender setelah login (di klien), jadi aman membaca localStorage langsung
@@ -94,10 +98,12 @@ export function NotificationBell({
         budgets,
         categories,
         reimburseLimit: settings.reimburseLimit,
+        investments,
+        investmentPlans,
         fmt: formatRp,
         today: new Date(`${dayKey}T12:00:00`),
       }),
-    [transactions, subscriptions, installments, banks, budgets, categories, settings.reimburseLimit, formatRp, dayKey]
+    [transactions, subscriptions, installments, banks, budgets, categories, settings.reimburseLimit, investments, investmentPlans, formatRp, dayKey]
   );
 
   const readSet = useMemo(() => new Set(readIds), [readIds]);
@@ -216,7 +222,7 @@ export function NotificationBell({
             </ul>
 
             <p className="border-t border-line-subtle px-4 py-2.5 text-xs text-fg-muted">
-              Dihitung dari data lo setiap kali dibuka. Tagihan muncul 3 hari sebelum jatuh tempo.
+              Dihitung dari data lo setiap kali dibuka. Tagihan muncul 3 hari sebelum jatuh tempo, alert harga sekali sehari saat terpenuhi.
             </p>
           </Popover.Popup>
         </Popover.Positioner>

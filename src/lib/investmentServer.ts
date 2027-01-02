@@ -1,10 +1,18 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { fetchQuote } from "@/lib/investmentPrices";
-import { PRICE_TTL_MS, type InvestmentAssetRecord, type InvestmentKind, type TradeSide } from "@/lib/investments";
+import {
+  PRICE_TTL_MS,
+  type AlertType,
+  type InvestmentAssetRecord,
+  type InvestmentKind,
+  type InvestmentPlanRecord,
+  type TradeSide,
+} from "@/lib/investments";
 
 export const investmentInclude = {
   trades: { include: { bank: { select: { name: true } } }, orderBy: [{ date: "asc" }, { createdAt: "asc" }] },
+  alerts: { orderBy: { createdAt: "asc" } },
 } satisfies Prisma.InvestmentAssetInclude;
 
 type AssetWithTrades = Prisma.InvestmentAssetGetPayload<{ include: typeof investmentInclude }>;
@@ -38,12 +46,49 @@ export function formatAsset(a: AssetWithTrades): InvestmentAssetRecord {
       transaction_id: t.transactionId,
       created_at: t.createdAt.toISOString(),
     })),
+    alerts: a.alerts.map((al) => ({ id: al.id, type: al.type as AlertType, value: Number(al.value), active: al.active })),
   };
 }
 
 export async function listInvestments(): Promise<InvestmentAssetRecord[]> {
   const assets = await prisma.investmentAsset.findMany({ include: investmentInclude, orderBy: [{ kind: "asc" }, { symbol: "asc" }] });
   return assets.map(formatAsset);
+}
+
+export async function listInvestmentPlans(): Promise<InvestmentPlanRecord[]> {
+  const plans = await prisma.investmentPlan.findMany({
+    include: { bank: { select: { name: true } } },
+    orderBy: [{ active: "desc" }, { nextDue: "asc" }],
+  });
+  return plans.map((p) => ({
+    id: p.id,
+    kind: p.kind as InvestmentKind,
+    symbol: p.symbol,
+    amount: Number(p.amount),
+    day_of_month: p.dayOfMonth,
+    next_due: ymd(p.nextDue),
+    bank_id: p.bankId,
+    bank_name: p.bank?.name ?? null,
+    broker: p.broker,
+    active: p.active,
+  }));
+}
+
+const isNotFound = (message: string) => /tidak (ditemukan|ada)|HTTP 404/i.test(message);
+
+/**
+ * Pastikan kode aset ada di sumber harga sebelum disimpan. Melempar error bila kodenya
+ * tidak dikenal; bila sumber harga sedang gangguan, dianggap lolos (harga diambil nanti).
+ */
+export async function verifySymbol(kind: InvestmentKind, symbol: string) {
+  try {
+    return await fetchQuote(kind, symbol);
+  } catch (e) {
+    if (isNotFound(e instanceof Error ? e.message : "")) {
+      throw new Error(kind === "stock" ? `Kode saham ${symbol} tidak ditemukan di bursa.` : `Koin ${symbol} tidak ditemukan di Indodax maupun CoinGecko.`);
+    }
+    return null;
+  }
 }
 
 export interface PriceRefreshResult {

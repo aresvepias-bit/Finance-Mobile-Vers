@@ -44,6 +44,14 @@ const handleResponse = async (res: Response): Promise<ApiResult> => {
   }
 };
 
+const sendJson = async (url: string, method: "POST" | "PUT", body: unknown) =>
+  handleResponse(await fetch(url, { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }));
+
+const localToday = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
 export const apiService = {
   // Auth APIs
   async login(email: string, password: string): Promise<ApiResult> {
@@ -346,6 +354,7 @@ export const apiService = {
     bankId?: string | null;
     broker?: string;
     note?: string;
+    planId?: string;
   }): Promise<ApiResult> {
     const res = await fetch("/api/portfolio/investments", {
       method: "POST",
@@ -376,6 +385,38 @@ export const apiService = {
 
   async refreshInvestmentPrices(force = false): Promise<ApiResult> {
     const res = await fetch(`/api/portfolio/investments/prices${force ? "?force=1" : ""}`);
+    return handleResponse(res);
+  },
+
+  async addDividend(data: { symbol: string; date: string; amount: number; bankId?: string | null; note?: string }): Promise<ApiResult> {
+    return sendJson("/api/portfolio/investments", "POST", { ...data, kind: "stock", side: "dividend" });
+  },
+
+  async saveInvestmentPlan(data: {
+    id?: string;
+    kind?: "stock" | "crypto";
+    symbol?: string;
+    amount?: number;
+    dayOfMonth?: number;
+    bankId?: string | null;
+    broker?: string;
+    active?: boolean;
+    skip?: boolean;
+  }): Promise<ApiResult> {
+    return sendJson("/api/portfolio/investments/plans", data.id ? "PUT" : "POST", { ...data, today: localToday() });
+  },
+
+  async deleteInvestmentPlan(id: string): Promise<ApiResult> {
+    const res = await fetch(`/api/portfolio/investments/plans?id=${encodeURIComponent(id)}`, { method: "DELETE" });
+    return handleResponse(res);
+  },
+
+  async savePriceAlert(data: { id?: string; assetId?: string; type?: string; value?: number; active?: boolean }): Promise<ApiResult> {
+    return sendJson("/api/portfolio/investments/alerts", data.id ? "PUT" : "POST", data);
+  },
+
+  async deletePriceAlert(id: string): Promise<ApiResult> {
+    const res = await fetch(`/api/portfolio/investments/alerts?id=${encodeURIComponent(id)}`, { method: "DELETE" });
     return handleResponse(res);
   },
 

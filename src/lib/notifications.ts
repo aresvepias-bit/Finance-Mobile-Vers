@@ -4,6 +4,7 @@
 // - Budget kategori bulan ini yang waspada / lewat
 // - Saldo rekening (bukan kartu kredit / paylater) yang minus
 // - Biaya kerja yang lewat limit reimburse bulan ini
+// - Beli rutin (DCA) yang jatuh tempo, dan alert harga saham/kripto yang terpenuhi
 // Setiap notifikasi punya id stabil, jadi status "sudah dibaca" bisa diingat per perangkat.
 
 import { daysUntil, formatDueLabel, getNextDueDate } from "./bills";
@@ -11,9 +12,17 @@ import { computeBudgetUsage, getBudgetStatus, type BudgetRecord } from "./budget
 import { isReimburseTransaction, SYSTEM_CATEGORY_NAMES, type CategoryRecord } from "./categories";
 import { computeInstallment, type InstallmentRecord } from "./installments";
 import { computeReimburseCoverage } from "./reimburse";
+import {
+  buildHolding,
+  checkAlert,
+  daysToDue,
+  formatUnitPrice,
+  type InvestmentAssetRecord,
+  type InvestmentPlanRecord,
+} from "./investments";
 
 export type NotifTone = "info" | "success" | "warning" | "danger";
-export type NotifKind = "daily" | "due" | "overdue" | "budget" | "balance" | "reimburse";
+export type NotifKind = "daily" | "due" | "overdue" | "budget" | "balance" | "reimburse" | "dca" | "price";
 
 export interface AppNotification {
   id: string;
@@ -64,6 +73,8 @@ export interface NotificationInput {
   budgets: BudgetRecord[];
   categories: CategoryRecord[];
   reimburseLimit?: number;
+  investments?: InvestmentAssetRecord[];
+  investmentPlans?: InvestmentPlanRecord[];
   fmt: (amount: number) => string;
   today?: Date;
 }
@@ -259,6 +270,59 @@ function reimburseAlert(input: NotificationInput, today: Date): AppNotification[
   ];
 }
 
+function dcaReminders(input: NotificationInput, today: Date): AppNotification[] {
+  const assets = input.investments ?? [];
+  const out: AppNotification[] = [];
+  for (const p of input.investmentPlans ?? []) {
+    if (!p.active) continue;
+    const days = daysToDue(p.next_due, today);
+    if (days > 1) continue;
+    const asset = assets.find((a) => a.kind === p.kind && a.symbol === p.symbol);
+    const price = asset ? (asset.price_source === "manual" ? asset.manual_price : asset.last_price) : null;
+    const when = days < 0 ? `terlewat ${-days} hari` : days === 0 ? "hari ini" : "besok";
+    out.push({
+      id: `dca:${p.id}:${p.next_due}`,
+      kind: "dca",
+      tone: days < 0 ? "warning" : "info",
+      title: `Beli rutin ${p.symbol} ${when}`,
+      body: `Anggaran ${input.fmt(p.amount)}${p.bank_name ? ` dari ${p.bank_name}` : ""}${price ? ` · harga sekarang ${formatUnitPrice(price)}` : ""}. Buka Portofolio untuk catat dengan 1 klik.`,
+      tab: "portfolio",
+      priority: days <= 0 ? 1.5 : 2.5,
+    });
+  }
+  return out;
+}
+
+function priceAlerts(input: NotificationInput, today: Date): AppNotification[] {
+  const day = toYmd(today);
+  const out: AppNotification[] = [];
+  for (const a of input.investments ?? []) {
+    const active = (a.alerts ?? []).filter((al) => al.active);
+    if (!active.length) continue;
+    let holding;
+    try {
+      holding = buildHolding(a);
+    } catch {
+      continue;
+    }
+    for (const al of active) {
+      const check = checkAlert(al, holding, a.kind === "crypto" ? "dalam 24 jam" : "hari ini");
+      if (!check.triggered) continue;
+      out.push({
+        // Sekali per hari per alert, supaya tidak berulang setiap harga berubah sedikit
+        id: `price:${al.id}:${day}`,
+        kind: "price",
+        tone: check.tone === "success" ? "success" : "warning",
+        title: check.headline,
+        body: `${check.message}.${a.name ? ` ${a.name}.` : ""}`,
+        tab: "portfolio",
+        priority: 1.8,
+      });
+    }
+  }
+  return out;
+}
+
 export function buildNotifications(input: NotificationInput): AppNotification[] {
   const today = input.today ?? new Date();
   return [
@@ -267,5 +331,7 @@ export function buildNotifications(input: NotificationInput): AppNotification[] 
     ...budgetAlerts(input, today),
     ...balanceAlerts(input),
     ...reimburseAlert(input, today),
+    ...dcaReminders(input, today),
+    ...priceAlerts(input, today),
   ].sort((a, b) => a.priority - b.priority);
 }

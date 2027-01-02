@@ -63,6 +63,7 @@ model Bank {
   subscriptions    Subscription[]
   installments     Installment[]
   investmentTrades InvestmentTrade[]
+  investmentPlans  InvestmentPlan[]
 
   @@map("banks")
   @@schema("personal_finance")
@@ -328,6 +329,7 @@ model InvestmentAsset {
   updatedAt       DateTime  @updatedAt @map("updated_at")
 
   trades InvestmentTrade[]
+  alerts PriceAlert[]
 
   @@unique([kind, symbol])
   @@map("investment_assets")
@@ -356,5 +358,40 @@ model InvestmentTrade {
 
   @@index([assetId, date])
   @@map("investment_trades")
+  @@schema("personal_finance")
+}
+
+// Rencana beli rutin (DCA). Tidak dicatat otomatis: saat jatuh tempo muncul pengingat,
+// user konfirmasi lalu transaksi beli dicatat dan nextDue maju satu bulan.
+model InvestmentPlan {
+  id         String    @id @default(uuid())
+  kind       String    // "stock" | "crypto"
+  symbol     String
+  amount     Decimal   @db.Decimal(15, 2) // anggaran per pembelian (Rp)
+  dayOfMonth Int       @map("day_of_month") // 1-28
+  nextDue    DateTime  @map("next_due") @db.Date
+  bankId     String?   @map("bank_id")
+  bank       Bank?     @relation(fields: [bankId], references: [id], onDelete: SetNull)
+  broker     String?
+  active     Boolean   @default(true)
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@map("investment_plans")
+  @@schema("personal_finance")
+}
+
+// Alert harga per aset. Dievaluasi di klien dengan harga terbaru, tampil di lonceng notifikasi.
+model PriceAlert {
+  id        String          @id @default(uuid())
+  assetId   String          @map("asset_id")
+  asset     InvestmentAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  type      String          // "price_below" | "price_above" | "day_move" | "pl_below" | "pl_above"
+  value     Decimal         @db.Decimal(24, 8) // harga target (Rp) atau persen
+  active    Boolean         @default(true)
+  createdAt DateTime        @default(now()) @map("created_at")
+  updatedAt DateTime        @updatedAt @map("updated_at")
+
+  @@map("price_alerts")
   @@schema("personal_finance")
 }

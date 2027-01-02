@@ -2,10 +2,10 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { TRANSFER_IN, TRANSFER_OUT } from "@/lib/categories";
 import { getSystemCategory } from "@/lib/categoryResolver";
-import { fetchQuote } from "@/lib/investmentPrices";
-import { investmentInclude, formatAsset, listInvestments } from "@/lib/investmentServer";
+import { investmentInclude, formatAsset, listInvestments, verifySymbol } from "@/lib/investmentServer";
 import {
   LOT_SIZE,
+  advanceDueDate,
   computePosition,
   formatQuantity,
   isValidSymbol,
@@ -18,7 +18,7 @@ function fail(message: string, status = 400) {
 }
 
 const rupiah = (v: number) => `Rp${new Intl.NumberFormat("id-ID", { maximumFractionDigits: 2 }).format(v)}`;
-const isNotFound = (message: string) => /tidak (ditemukan|ada)|HTTP 404/i.test(message);
+const DIVIDEND_CATEGORY = "Dividen";
 
 export async function GET() {
   try {
@@ -28,10 +28,16 @@ export async function GET() {
   }
 }
 
-/** Catat beli / jual. Bila rekening dipilih, dibuat transaksi Transfer Keluar (beli) / Transfer Masuk (jual). */
+/**
+ * Catat beli / jual / dividen. Bila rekening dipilih, dibuat transaksi rekening:
+ * beli = Transfer Keluar, jual = Transfer Masuk (perpindahan aset, bukan belanja/pemasukan),
+ * dividen = pemasukan kategori Dividen (uang baru, ikut laporan pemasukan).
+ * planId (opsional): pembelian dari rencana beli rutin, jadwalnya maju ke bulan berikutnya.
+ */
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    if (body.side === "dividend") return addDividend(body);
     const kind = body.kind as InvestmentKind;
     if (kind !== "stock" && kind !== "crypto") return fail("Jenis aset harus saham atau kripto.");
     const symbol = normalizeSymbol(kind, String(body.symbol || ""));
@@ -68,16 +74,18 @@ export async function POST(request: Request) {
       }
     }
 
+    const planId: string | null = side === "buy" && body.planId ? String(body.planId) : null;
+    const plan = planId ? await prisma.investmentPlan.findUnique({ where: { id: planId } }) : null;
+    if (planId && !plan) return fail("Rencana beli rutin tidak ditemukan.", 404);
+    if (plan && (plan.kind !== kind || plan.symbol !== symbol)) return fail("Rencana beli rutin tidak cocok dengan aset ini.");
+
     // Aset baru: cek kodenya ke sumber harga sekaligus ambil nama & harga awal.
     if (!asset) {
       let quote = null;
       try {
-        quote = await fetchQuote(kind, symbol);
+        quote = await verifySymbol(kind, symbol);
       } catch (e) {
-        if (isNotFound(e instanceof Error ? e.message : "")) {
-          return fail(kind === "stock" ? `Kode saham ${symbol} tidak ditemukan di bursa.` : `Koin ${symbol} tidak ditemukan di Indodax maupun CoinGecko.`);
-        }
-        // sumber harga sedang gangguan: tetap simpan, harga diambil lagi nanti
+        return fail(e instanceof Error ? e.message : "Kode tidak dikenal.");
       }
       asset = await prisma.investmentAsset.create({
         data: {
@@ -110,6 +118,10 @@ export async function POST(request: Request) {
         });
         transactionId = linked.id;
       }
+      if (plan) {
+        const current = plan.nextDue.toISOString().split("T")[0];
+        await tx.investmentPlan.update({ where: { id: plan.id }, data: { nextDue: new Date(advanceDueDate(current, plan.dayOfMonth)) } });
+      }
       return tx.investmentTrade.create({
         data: {
           assetId,
@@ -134,6 +146,46 @@ export async function POST(request: Request) {
   } catch (error) {
     return fail(error instanceof Error ? error.message : "Internal server error", 500);
   }
+}
+
+/** Dividen: disimpan sebagai trade (quantity 1, price = uang diterima bersih), tidak mengubah modal. */
+async function addDividend(body: Record<string, unknown>) {
+  const kind = body.kind as InvestmentKind;
+  if (kind !== "stock") return fail("Dividen hanya untuk saham.");
+  const symbol = normalizeSymbol(kind, String(body.symbol || ""));
+  const asset = await prisma.investmentAsset.findUnique({ where: { kind_symbol: { kind, symbol } } });
+  if (!asset) return fail(`Belum ada ${symbol} di portofolio. Catat pembeliannya dulu.`);
+  const date = String(body.date || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return fail("Tanggal tidak valid.");
+  const amount = Number(body.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return fail("Jumlah dividen harus lebih dari 0.");
+  const bankId: string | null = body.bankId ? String(body.bankId) : null;
+  const bank = bankId ? await prisma.bank.findUnique({ where: { id: bankId } }) : null;
+  if (bankId && !bank) return fail("Rekening tidak ditemukan.", 404);
+  const net = Math.round(amount * 100) / 100;
+  const note = body.note ? String(body.note).trim().slice(0, 160) : null;
+
+  await prisma.$transaction(async (tx) => {
+    let transactionId: string | null = null;
+    if (bank) {
+      const category = await getSystemCategory(DIVIDEND_CATEGORY, "income");
+      const linked = await tx.transaction.create({
+        data: {
+          type: "income",
+          categoryId: category.id,
+          amount: net,
+          date: new Date(date),
+          description: `Dividen ${symbol}${note ? ` (${note})` : ""}`,
+          bankId: bank.id,
+        },
+      });
+      transactionId = linked.id;
+    }
+    await tx.investmentTrade.create({
+      data: { assetId: asset.id, side: "dividend", date: new Date(date), quantity: 1, price: net, fee: 0, note, bankId: bank?.id ?? null, transactionId },
+    });
+  });
+  return NextResponse.json({ status: "success", message: `Dividen ${symbol} ${rupiah(net)} tercatat${bank ? ` ke ${bank.name}` : ""}.` });
 }
 
 /** Ubah nama aset atau atur harga manual. */

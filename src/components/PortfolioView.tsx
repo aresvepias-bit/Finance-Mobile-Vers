@@ -6,7 +6,7 @@ import { Modal } from "./ui/Modal";
 import { DatePicker } from "./ui/DatePicker";
 import { InvestmentPanel } from "./portfolio/InvestmentPanel";
 import SegmentedControl from "./arc/segmented-control/segmented-control";
-import { buildHolding, summarize, type InvestmentKind } from "@/lib/investments";
+import { buildHolding, daysToDue, summarize, type InvestmentKind } from "@/lib/investments";
 import {
   TrendingUp,
   Percent,
@@ -870,8 +870,9 @@ type PortfolioTab = (typeof PORTFOLIO_TABS)[number]["value"];
 
 /** Portofolio: saham, kripto (harga otomatis) dan deposito. */
 export function PortfolioView() {
-  const { investments, deposits, formatRp, refreshInvestmentPrices } = useAppState();
-  const [tab, setTab] = useState<PortfolioTab>("stock");
+  const { investments, investmentPlans, deposits, formatRp, refreshInvestmentPrices } = useAppState();
+  // Dibuka dari notifikasi beli rutin: langsung ke jenis aset yang jatuh tempo
+  const [tab, setTab] = useState<PortfolioTab>(() => investmentPlans.find((p) => p.active && daysToDue(p.next_due) <= 0)?.kind ?? "stock");
 
   // Saat menu dibuka: segarkan harga yang sudah lewat 15 menit (tanpa memaksa)
   const refreshedRef = useRef(false);

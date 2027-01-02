@@ -10,6 +10,7 @@ import {
   DEFAULT_FEE_PCT,
   LOT_SIZE,
   buildHolding,
+  dividendsByYear,
   formatQuantity,
   formatUnitPrice,
   isValidSymbol,
@@ -22,16 +23,9 @@ import { DatePicker } from "@/components/ui/DatePicker";
 import { InlineHelp } from "@/components/ui/InlineHelp";
 import SegmentedControl from "@/components/arc/segmented-control/segmented-control";
 import { CountUp, Empty, panel, rise, stagger } from "@/components/dashboard/motionKit";
-
-// Kelas bersama (token Arc)
-const input =
-  "h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-fg placeholder:text-fg-muted transition-colors focus:border-accent outline-none disabled:opacity-60";
-const labelCls = "mb-1.5 block text-xs text-fg-secondary";
-const btnSecondary =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-line-strong bg-surface px-3.5 text-sm font-medium text-fg transition-colors hover:bg-surface-muted disabled:opacity-60";
-const btnPrimary =
-  "inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-accent px-4 text-sm font-medium text-accent-fg transition-opacity hover:opacity-90 disabled:opacity-60";
-const btnGhost = "inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-accent-strong transition-colors hover:bg-accent-subtle";
+import { AlertEditor } from "./AlertEditor";
+import { PlanSection, type PlanPrefill } from "./PlanSection";
+import { Signed, btnGhost, btnPrimary, btnSecondary, iconBtn, input, labelCls, parseNumber, shortDate, toInput, todayYmd } from "./shared";
 
 const COPY: Record<InvestmentKind, { noun: string; codeLabel: string; codePh: string; qtyLabel: string; qtyPh: string; priceLabel: string; empty: string }> = {
   stock: {
@@ -56,34 +50,10 @@ const COPY: Record<InvestmentKind, { noun: string; codeLabel: string; codePh: st
 
 const SOURCE_LABEL: Record<string, string> = { yahoo: "Yahoo Finance", indodax: "Indodax", coingecko: "CoinGecko" };
 
-/** Angka gaya Indonesia: "1.500.000", "0,0025", juga "0.0025". */
-function parseNumber(raw: string): number {
-  const t = raw.trim().replace(/\s|rp/gi, "");
-  if (!t) return NaN;
-  if (t.includes(",")) return Number(t.replace(/\./g, "").replace(",", "."));
-  if (/^\d{1,3}(\.\d{3})+$/.test(t)) return Number(t.replace(/\./g, ""));
-  return Number(t);
-}
-
-const today = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-};
-
 const timeLabel = (iso: string | null) =>
   iso ? new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso)) : null;
 
-function Signed({ value, pct, hide, format }: { value: number; pct?: number | null; hide: boolean; format: (v: number) => string }) {
-  const up = value > 0.5;
-  const down = value < -0.5;
-  return (
-    <span className={up ? "text-success" : down ? "text-danger" : "text-fg"}>
-      <span className="sr-only">{up ? "Untung " : down ? "Rugi " : ""}</span>
-      {hide ? MASKED_AMOUNT : `${up ? "+" : down ? "−" : ""}${format(Math.abs(value))}`}
-      {pct != null && <span className="ml-1 text-xs">({hide ? "••%" : `${pct > 0 ? "+" : ""}${pct.toFixed(1)}%`})</span>}
-    </span>
-  );
-}
+type Side = "buy" | "sell" | "dividend";
 
 export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
   const {
@@ -95,6 +65,7 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
     showAlert,
     showConfirm,
     addInvestmentTrade,
+    addDividend,
     deleteInvestmentTrade,
     deleteInvestmentAsset,
     updateInvestmentAsset,
@@ -120,6 +91,7 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
   const sold = holdings.filter((h) => h.quantity === 0);
   const totals = summarize(holdings);
   const latest = holdings.reduce<string | null>((m, h) => (h.asset.last_price_at && (!m || h.asset.last_price_at > m) ? h.asset.last_price_at : m), null);
+  const dividendYears = kind === "stock" ? dividendsByYear(investments.filter((a) => a.kind === "stock")) : [];
   const sources = [...new Set(holdings.map((h) => h.asset.last_price_source).filter(Boolean))].map((s) => SOURCE_LABEL[s!] || s);
 
   // ----- Perbarui harga -----
@@ -136,9 +108,9 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
 
   // ----- Form beli / jual -----
   const debitBanks = banks.filter((b) => b.account_type !== "credit_card" && b.account_type !== "paylater");
-  const [side, setSide] = useState<"buy" | "sell">("buy");
+  const [side, setSide] = useState<Side>("buy");
   const [symbol, setSymbol] = useState("");
-  const [date, setDate] = useState(today);
+  const [date, setDate] = useState(todayYmd);
   const [qty, setQty] = useState("");
   const [price, setPrice] = useState("");
   const [fee, setFee] = useState("");
@@ -146,6 +118,10 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
   const [bankId, setBankId] = useState<string>(() => debitBanks.find((b) => b.account_type === "bank")?.id ?? debitBanks[0]?.id ?? "");
   const [broker, setBroker] = useState("");
   const [saving, setSaving] = useState(false);
+  const [dividend, setDividend] = useState("");
+  const [note, setNote] = useState("");
+  // Pembelian dari rencana beli rutin: jadwalnya maju sebulan setelah disimpan
+  const [plan, setPlan] = useState<PlanPrefill["plan"] | null>(null);
 
   const units = (() => {
     const q = parseNumber(qty);
@@ -154,31 +130,74 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
   })();
   const unitPrice = parseNumber(price);
   const gross = Number.isFinite(units) && Number.isFinite(unitPrice) ? units * unitPrice : 0;
-  const autoFee = Math.round((gross * DEFAULT_FEE_PCT[kind][side]) / 100);
+  const autoFee = side === "dividend" ? 0 : Math.round((gross * DEFAULT_FEE_PCT[kind][side]) / 100);
   const feeValue = feeTouched ? parseNumber(fee) || 0 : autoFee;
   const total = side === "buy" ? gross + feeValue : gross - feeValue;
+  const dividendValue = parseNumber(dividend);
 
-  const pick = (h: Holding, s: "buy" | "sell") => {
+  const scrollToForm = () => document.getElementById(`invest-form-${kind}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+
+  const pick = (h: Holding, s: Side) => {
     setSide(s);
+    setPlan(null);
     setSymbol(h.asset.symbol);
-    if (h.price) setPrice(String(h.price).replace(".", ","));
-    if (s === "sell") setQty(kind === "stock" ? String(h.quantity / LOT_SIZE).replace(".", ",") : String(h.quantity).replace(".", ","));
+    if (s !== "dividend" && h.price) setPrice(toInput(h.price));
+    if (s === "sell") setQty(kind === "stock" ? toInput(h.quantity / LOT_SIZE) : toInput(h.quantity));
     setFeeTouched(false);
-    document.getElementById(`invest-form-${kind}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    scrollToForm();
+  };
+
+  const prefillPlan = ({ plan: p, price: planPrice, order }: PlanPrefill) => {
+    setSide("buy");
+    setPlan(p);
+    setSymbol(p.symbol);
+    setDate(todayYmd());
+    setPrice(planPrice != null ? toInput(planPrice) : "");
+    setQty(order && !order.tooSmall ? (kind === "stock" ? toInput(order.quantity / LOT_SIZE) : toInput(order.quantity)) : "");
+    setBankId(p.bank_id ?? "");
+    setBroker(p.broker ?? "");
+    setFeeTouched(false);
+    scrollToForm();
   };
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (side === "dividend") {
+      if (!symbol) return showAlert("Pilih saham yang membagi dividen.", "error");
+      if (!Number.isFinite(dividendValue) || dividendValue <= 0) return showAlert("Isi jumlah dividen yang diterima.", "error");
+      setSaving(true);
+      const res = await addDividend({ symbol, date, amount: dividendValue, bankId: bankId || null, note: note || undefined });
+      setSaving(false);
+      if (res.status !== "success") return showAlert(res.message || "Gagal menyimpan.", "error");
+      showAlert(res.message || "Tersimpan.", "success", "Dividen tercatat");
+      setDividend("");
+      setNote("");
+      return;
+    }
     const code = normalizeSymbol(kind, symbol);
     if (!isValidSymbol(kind, code)) return showAlert(kind === "stock" ? "Kode saham harus 4 huruf, misal BBCA." : "Isi kode koin, misal BTC.", "error");
     if (!Number.isFinite(units) || units <= 0) return showAlert("Isi jumlah yang valid.", "error");
     if (kind === "stock" && !Number.isInteger(units)) return showAlert("Jumlah lot tidak valid.", "error");
     if (!Number.isFinite(unitPrice) || unitPrice <= 0) return showAlert("Isi harga yang valid.", "error");
     setSaving(true);
-    const res = await addInvestmentTrade({ kind, symbol: code, side, date, quantity: units, price: unitPrice, fee: feeValue, bankId: bankId || null, broker: broker || undefined });
+    const planId = side === "buy" && plan && plan.symbol === code ? plan.id : undefined;
+    const res = await addInvestmentTrade({
+      kind,
+      symbol: code,
+      side,
+      date,
+      quantity: units,
+      price: unitPrice,
+      fee: feeValue,
+      bankId: bankId || null,
+      broker: broker || undefined,
+      note: planId ? "Beli rutin" : undefined,
+      planId,
+    });
     setSaving(false);
     if (res.status !== "success") return showAlert(res.message || "Gagal menyimpan.", "error");
-    showAlert(res.message || "Tersimpan.", "success", side === "buy" ? "Pembelian tercatat" : "Penjualan tercatat");
+    showAlert(res.message || "Tersimpan.", "success", planId ? "Beli rutin tercatat" : side === "buy" ? "Pembelian tercatat" : "Penjualan tercatat");
+    setPlan(null);
     setQty("");
     setPrice("");
     setFee("");
@@ -222,6 +241,8 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
   const qtyText = (q: number) => (hideNumbers ? "••" : formatQuantity(kind, q));
   const priceText = (p: number | null) => (p == null ? "–" : hideNumbers ? MASKED_AMOUNT : formatUnitPrice(p));
   const heldSymbols = held.map((h) => h.asset.symbol);
+  // Dividen bisa untuk saham yang sudah dijual juga (dividen cair setelah jual)
+  const allSymbols = holdings.map((h) => h.asset.symbol).sort();
 
   return (
     <div className="space-y-6">
@@ -251,7 +272,7 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
             </button>
           )}
         </div>
-        <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line-subtle pt-4 text-sm sm:grid-cols-4">
+        <dl className={`mt-6 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-line-subtle pt-4 text-sm ${kind === "stock" ? "sm:grid-cols-3 lg:grid-cols-5" : "sm:grid-cols-4"}`}>
           <div className="min-w-0">
             <dt className="text-xs text-fg-muted">Modal</dt>
             <dd className="mt-0.5 truncate font-medium tabular-nums text-fg">{formatRp(totals.cost)}</dd>
@@ -274,6 +295,24 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
               {totals.dayChange == null ? <span className="text-fg-muted">–</span> : <Signed value={totals.dayChange} hide={hideNumbers} format={formatRp} />}
             </dd>
           </div>
+          {kind === "stock" && (
+            <div className="min-w-0">
+              <dt className="text-xs text-fg-muted">Dividen diterima</dt>
+              <dd className="mt-0.5 min-w-0 tabular-nums">
+                <span className="block truncate font-medium text-fg">
+                  {totals.dividends > 0 ? <Signed value={totals.dividends} hide={hideNumbers} format={formatRp} /> : <span className="text-fg-muted">–</span>}
+                </span>
+                {dividendYears.length > 0 && (
+                  <span className="mt-0.5 block truncate text-xs text-fg-muted">
+                    {dividendYears
+                      .slice(0, 2)
+                      .map((y) => `${y.year} ${hideNumbers ? MASKED_AMOUNT : formatRp(y.total)}`)
+                      .join(" · ")}
+                  </span>
+                )}
+              </dd>
+            </div>
+          )}
         </dl>
         {broken.length > 0 && (
           <p role="alert" className="mt-4 text-sm text-danger">
@@ -281,6 +320,8 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
           </p>
         )}
       </motion.section>
+
+      <PlanSection kind={kind} writable={writable} onPrefill={prefillPlan} />
 
       <div className={`grid grid-cols-1 gap-6 ${writable ? "lg:grid-cols-3" : ""}`}>
         {/* Form */}
@@ -295,23 +336,36 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
                 fullWidth
                 value={side}
                 onValueChange={(v) => {
-                  setSide(v as "buy" | "sell");
+                  setSide(v as Side);
                   setFeeTouched(false);
+                  if (v !== "buy") setPlan(null);
+                  if (v !== "buy" && symbol && !allSymbols.includes(symbol)) setSymbol("");
                 }}
                 options={[
                   { value: "buy", label: "Beli" },
                   { value: "sell", label: "Jual" },
+                  ...(kind === "stock" ? [{ value: "dividend", label: "Dividen" }] : []),
                 ]}
               />
+              {plan && side === "buy" && (
+                <div className="flex items-start justify-between gap-3 rounded-xl border border-line-subtle bg-accent-subtle/40 p-3 text-sm">
+                  <p className="text-fg-secondary">
+                    Dari beli rutin {plan.symbol}, anggaran {hideNumbers ? MASKED_AMOUNT : formatRp(plan.amount)}. Setelah disimpan, jadwal maju ke bulan depan.
+                  </p>
+                  <button type="button" className={btnGhost} onClick={() => setPlan(null)}>
+                    Lepas
+                  </button>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label htmlFor={`sym-${kind}`} className={labelCls}>
                     {copy.codeLabel}
                   </label>
-                  {side === "sell" ? (
+                  {side !== "buy" ? (
                     <select id={`sym-${kind}`} value={symbol} onChange={(e) => setSymbol(e.target.value)} className={input} required>
                       <option value="">Pilih...</option>
-                      {heldSymbols.map((s) => (
+                      {(side === "sell" ? heldSymbols : allSymbols).map((s) => (
                         <option key={s} value={s}>
                           {s}
                         </option>
@@ -336,49 +390,69 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
                   <DatePicker value={date} onChange={setDate} />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={`qty-${kind}`} className={labelCls}>
-                    {copy.qtyLabel}
-                  </label>
-                  <input id={`qty-${kind}`} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={copy.qtyPh} className={input} required />
+              {side === "dividend" ? (
+                <>
+                  <div>
+                    <label htmlFor={`div-${kind}`} className={labelCls}>
+                      Dividen diterima (bersih)
+                    </label>
+                    <input id={`div-${kind}`} inputMode="decimal" value={dividend} onChange={(e) => setDividend(e.target.value)} placeholder="Rp 0" className={input} required />
+                    <p className="mt-1 text-xs text-fg-muted">Jumlah yang masuk ke RDN atau rekening, sudah dipotong pajak 10%.</p>
+                  </div>
+                  <div>
+                    <label htmlFor={`note-${kind}`} className={labelCls}>
+                      Catatan <span className="text-fg-muted">(opsional)</span>
+                    </label>
+                    <input id={`note-${kind}`} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Dividen final 2026" maxLength={160} className={input} />
+                  </div>
+                </>
+              ) : (
+                <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor={`qty-${kind}`} className={labelCls}>
+                      {copy.qtyLabel}
+                    </label>
+                    <input id={`qty-${kind}`} inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} placeholder={copy.qtyPh} className={input} required />
+                  </div>
+                  <div>
+                    <label htmlFor={`price-${kind}`} className={labelCls}>
+                      {copy.priceLabel}
+                    </label>
+                    <input id={`price-${kind}`} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Rp 0" className={input} required />
+                  </div>
                 </div>
-                <div>
-                  <label htmlFor={`price-${kind}`} className={labelCls}>
-                    {copy.priceLabel}
-                  </label>
-                  <input id={`price-${kind}`} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="Rp 0" className={input} required />
+                {kind === "stock" && Number.isFinite(units) && units > 0 && <p className="-mt-2 text-xs text-fg-muted">= {new Intl.NumberFormat("id-ID").format(units)} lembar</p>}
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor={`fee-${kind}`} className={labelCls}>
+                      Fee broker
+                    </label>
+                    <input
+                      id={`fee-${kind}`}
+                      inputMode="decimal"
+                      value={feeTouched ? fee : autoFee ? new Intl.NumberFormat("id-ID").format(autoFee) : ""}
+                      onChange={(e) => {
+                        setFeeTouched(true);
+                        setFee(e.target.value);
+                      }}
+                      placeholder="Rp 0"
+                      className={input}
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor={`broker-${kind}`} className={labelCls}>
+                      Broker <span className="text-fg-muted">(opsional)</span>
+                    </label>
+                    <input id={`broker-${kind}`} value={broker} onChange={(e) => setBroker(e.target.value)} placeholder={kind === "stock" ? "Stockbit" : "Indodax"} maxLength={60} className={input} />
+                  </div>
                 </div>
-              </div>
-              {kind === "stock" && Number.isFinite(units) && units > 0 && <p className="-mt-2 text-xs text-fg-muted">= {new Intl.NumberFormat("id-ID").format(units)} lembar</p>}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor={`fee-${kind}`} className={labelCls}>
-                    Fee broker
-                  </label>
-                  <input
-                    id={`fee-${kind}`}
-                    inputMode="decimal"
-                    value={feeTouched ? fee : autoFee ? new Intl.NumberFormat("id-ID").format(autoFee) : ""}
-                    onChange={(e) => {
-                      setFeeTouched(true);
-                      setFee(e.target.value);
-                    }}
-                    placeholder="Rp 0"
-                    className={input}
-                  />
-                </div>
-                <div>
-                  <label htmlFor={`broker-${kind}`} className={labelCls}>
-                    Broker <span className="text-fg-muted">(opsional)</span>
-                  </label>
-                  <input id={`broker-${kind}`} value={broker} onChange={(e) => setBroker(e.target.value)} placeholder={kind === "stock" ? "Stockbit" : "Indodax"} maxLength={60} className={input} />
-                </div>
-              </div>
-              {!feeTouched && (
-                <p className="-mt-2 text-xs text-fg-muted">
-                  Otomatis {DEFAULT_FEE_PCT[kind][side].toLocaleString("id-ID")}% dari nilai transaksi. Ubah kalau beda dengan broker lo.
-                </p>
+                {!feeTouched && (
+                  <p className="-mt-2 text-xs text-fg-muted">
+                    Otomatis {DEFAULT_FEE_PCT[kind][side].toLocaleString("id-ID")}% dari nilai transaksi. Ubah kalau beda dengan broker lo.
+                  </p>
+                )}
+                </>
               )}
               <div>
                 <label htmlFor={`bank-${kind}`} className={labelCls}>
@@ -396,10 +470,18 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
               <div className="flex items-center justify-between gap-3 border-t border-line-subtle pt-4">
                 <div className="min-w-0 text-sm">
                   <p className="text-xs text-fg-muted">{side === "buy" ? "Total dibayar" : "Total diterima"}</p>
-                  <p className="truncate font-medium tabular-nums text-fg">{gross > 0 ? formatRp(Math.max(0, total)) : "–"}</p>
+                  <p className="truncate font-medium tabular-nums text-fg">
+                    {side === "dividend"
+                      ? Number.isFinite(dividendValue) && dividendValue > 0
+                        ? formatRp(dividendValue)
+                        : "–"
+                      : gross > 0
+                        ? formatRp(Math.max(0, total))
+                        : "–"}
+                  </p>
                 </div>
                 <button type="submit" disabled={saving} className={btnPrimary}>
-                  {saving ? "Menyimpan..." : side === "buy" ? "Simpan pembelian" : "Simpan penjualan"}
+                  {saving ? "Menyimpan..." : side === "buy" ? "Simpan pembelian" : side === "sell" ? "Simpan penjualan" : "Simpan dividen"}
                 </button>
               </div>
             </form>
@@ -518,7 +600,7 @@ export function InvestmentPanel({ kind }: { kind: InvestmentKind }) {
                     <span className="flex items-center gap-2">
                       <Signed value={h.realized} hide={hideNumbers} format={formatRp} />
                       {writable && (
-                        <button type="button" onClick={() => removeAsset(h)} aria-label={`Hapus ${h.asset.symbol}`} className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-muted hover:text-danger">
+                        <button type="button" onClick={() => removeAsset(h)} aria-label={`Hapus ${h.asset.symbol}`} className={iconBtn}>
                           <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
                         </button>
                       )}
@@ -564,7 +646,6 @@ function AssetDetail({
   onDeleteAsset: () => void;
 }) {
   const trades = [...h.asset.trades].reverse();
-  const dateFmt = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", year: "numeric" });
   return (
     <div className="mt-3 rounded-2xl border border-line-subtle p-4">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
@@ -582,6 +663,15 @@ function AssetDetail({
             <Signed value={h.realized} hide={hide} format={formatRp} />
           </dd>
         </div>
+        {kind === "stock" && h.dividends > 0 && (
+          <div>
+            <dt className="text-xs text-fg-muted">Dividen</dt>
+            <dd className="tabular-nums">
+              <Signed value={h.dividends} hide={hide} format={formatRp} />
+              {h.invested > 0 && !hide && <span className="ml-1 text-xs text-fg-muted">({((h.dividends / h.invested) * 100).toFixed(1)}% dari total beli)</span>}
+            </dd>
+          </div>
+        )}
         <div>
           <dt className="text-xs text-fg-muted">Sumber harga</dt>
           <dd className="text-fg">{h.asset.price_source === "manual" ? "Manual" : SOURCE_LABEL[h.asset.last_price_source || ""] || "Otomatis"}</dd>
@@ -621,26 +711,37 @@ function AssetDetail({
       <h3 className="mt-4 text-sm font-medium text-fg">Riwayat transaksi</h3>
       <ul className="mt-1 divide-y divide-line-subtle">
         {trades.map((t) => {
-          const label = `${t.side === "buy" ? "Beli" : t.side === "sell" ? "Jual" : "Dividen"} ${h.asset.symbol} ${formatQuantity(kind, t.quantity)}`;
+          const isDiv = t.side === "dividend";
+          const label = isDiv ? `Dividen ${h.asset.symbol} ${shortDate(t.date)}` : `${t.side === "buy" ? "Beli" : "Jual"} ${h.asset.symbol} ${formatQuantity(kind, t.quantity)}`;
           const cash = t.side === "buy" ? t.quantity * t.price + t.fee : t.quantity * t.price - t.fee;
           return (
             <li key={t.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
               <div className="min-w-0">
                 <p className="truncate text-fg">
-                  <span className={t.side === "sell" ? "text-accent-strong" : ""}>{t.side === "buy" ? "Beli" : t.side === "sell" ? "Jual" : "Dividen"}</span>{" "}
-                  {hide ? "••" : formatQuantity(kind, t.quantity)} @{hide ? MASKED_AMOUNT : formatUnitPrice(t.price)}
+                  {isDiv ? (
+                    <>
+                      <span className="text-success">Dividen</span>
+                      {t.note ? <span className="text-fg-muted"> · {t.note}</span> : null}
+                    </>
+                  ) : (
+                    <>
+                      <span className={t.side === "sell" ? "text-accent-strong" : ""}>{t.side === "buy" ? "Beli" : "Jual"}</span>{" "}
+                      {hide ? "••" : formatQuantity(kind, t.quantity)} @{hide ? MASKED_AMOUNT : formatUnitPrice(t.price)}
+                      {t.note === "Beli rutin" ? <span className="text-fg-muted"> · beli rutin</span> : null}
+                    </>
+                  )}
                 </p>
                 <p className="truncate text-xs text-fg-muted">
-                  {dateFmt.format(new Date(t.date + "T00:00:00"))}
+                  {shortDate(t.date)}
                   {t.bank_name ? ` · ${t.side === "buy" ? "dari" : "ke"} ${t.bank_name}` : " · tanpa rekening"}
                   {t.broker ? ` · ${t.broker}` : ""}
                   {t.fee ? ` · fee ${hide ? "••" : formatRp(t.fee)}` : ""}
                 </p>
               </div>
               <span className="flex shrink-0 items-center gap-1">
-                <span className="tabular-nums text-fg">{formatRp(cash)}</span>
+                <span className="tabular-nums text-fg">{hide ? MASKED_AMOUNT : formatRp(cash)}</span>
                 {writable && (
-                  <button type="button" onClick={() => onDeleteTrade(t.id, label)} aria-label={`Hapus ${label}`} className="rounded-lg p-1.5 text-fg-muted hover:bg-surface-muted hover:text-danger">
+                  <button type="button" onClick={() => onDeleteTrade(t.id, label)} aria-label={`Hapus ${label}`} className={iconBtn}>
                     <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
                   </button>
                 )}
@@ -649,6 +750,7 @@ function AssetDetail({
           );
         })}
       </ul>
+      <AlertEditor holding={h} kind={kind} writable={writable} hide={hide} />
       {writable && (
         <button type="button" onClick={onDeleteAsset} className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-sm text-danger hover:bg-surface-muted">
           <Trash2 className="size-4" strokeWidth={1.75} aria-hidden="true" />
